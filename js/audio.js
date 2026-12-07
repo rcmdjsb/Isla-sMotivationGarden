@@ -339,6 +339,73 @@ class MeadowAudio {
     osc.start(now);
     osc.stop(now + 0.42);
   }
+
+  playJumpBoing() {
+    if (this.muted) return;
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(560, now + 0.16);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.14, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc.connect(env);
+    env.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.21);
+  }
+
+  playTennisThrow() {
+    if (this.muted) return;
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.14, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(env);
+    env.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  playPlayfulBark(happy = false) {
+    if (this.muted) return;
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const barks = happy ? [0, 0.17] : [0, 0.22];
+    barks.forEach((offset, idx) => {
+      const t = now + offset;
+      const osc = this.ctx.createOscillator();
+      osc.type = "sawtooth";
+      const startF = happy ? 340 + idx * 50 : 260 + idx * 30;
+      osc.frequency.setValueAtTime(startF, t);
+      osc.frequency.exponentialRampToValueAtTime(startF * 1.45, t + 0.045);
+      osc.frequency.exponentialRampToValueAtTime(startF * 0.65, t + 0.14);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(950, t);
+
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.001, t);
+      env.gain.linearRampToValueAtTime(0.12, t + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+
+      osc.connect(filter);
+      filter.connect(env);
+      env.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
+  }
 }
 
 export const meadowAudio = new MeadowAudio();

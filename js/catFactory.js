@@ -1244,7 +1244,7 @@ export function updateNameTag(catMesh, name, bookTitle) {
   u.nameTag = tag;
 }
 
-export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight, pondCallbacks = null) {
+export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight, pondCallbacks = null, dogInfo = null) {
   const u = catMesh.userData;
 
   // Smooth arrival pop-in spring
@@ -1255,6 +1255,124 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
     const baseScale = u.record?.traits?.scale || 1;
     u.bodyGroup.scale.setScalar(baseScale * overshoot);
   }
+
+  // Check if the goofy meadow dog is nearby -> scramble up the nearest tree to stay safe!
+  const dogActive = Boolean(dogInfo?.isThreatActive && dogInfo?.dogPos && dogInfo?.trees?.length);
+  if (dogActive && !["fleeToTree", "climbingUp", "inTree"].includes(u.state)) {
+    const distDog = Math.hypot(
+      dogInfo.dogPos.x - catMesh.position.x,
+      dogInfo.dogPos.z - catMesh.position.z
+    );
+    if (distDog < 9.5) {
+      // Find closest perimeter tree
+      let bestTree = dogInfo.trees[0];
+      let bestDist = Infinity;
+      for (const tr of dogInfo.trees) {
+        const d = Math.hypot(tr.x - catMesh.position.x, tr.z - catMesh.position.z);
+        if (d < bestDist) {
+          bestDist = d;
+          bestTree = tr;
+        }
+      }
+      u.escapeTree = bestTree;
+      u.climbHeight = 0;
+      u.state = "fleeToTree";
+      u.stateTimer = 18.0;
+    }
+  }
+
+  // Once Isla chases the dog away or throws the tennis ball, safely climb back down!
+  if (!dogActive && (u.state === "inTree" || u.state === "climbingUp")) {
+    u.state = "climbingDown";
+  } else if (!dogActive && u.state === "fleeToTree") {
+    u.state = "walk";
+    u.targetX = u.homeX;
+    u.targetZ = u.homeZ;
+    u.stateTimer = 8.0;
+  }
+
+  // Handle tree-climbing safety states
+  if (u.state === "fleeToTree" && u.escapeTree) {
+    const angleFromTree = Math.atan2(catMesh.position.z - u.escapeTree.z, catMesh.position.x - u.escapeTree.x);
+    const tx = u.escapeTree.x + Math.cos(angleFromTree) * (0.52 * u.escapeTree.scale);
+    const tz = u.escapeTree.z + Math.sin(angleFromTree) * (0.52 * u.escapeTree.scale);
+    const dx = tx - catMesh.position.x;
+    const dz = tz - catMesh.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0.32) {
+      const step = Math.min(dist, delta * 3.85);
+      catMesh.position.x += (dx / dist) * step;
+      catMesh.position.z += (dz / dist) * step;
+      catMesh.position.y = getGroundHeight(catMesh.position.x, catMesh.position.z);
+      catMesh.rotation.y = Math.atan2(dx, dz);
+      u.walkCycle += delta * 17;
+      const sw = Math.sin(u.walkCycle) * 0.65;
+      u.legs[0].rotation.x = sw;
+      u.legs[3].rotation.x = sw;
+      u.legs[1].rotation.x = -sw;
+      u.legs[2].rotation.x = -sw;
+      u.bodyGroup.position.y = Math.abs(Math.sin(u.walkCycle)) * 0.08;
+      u.tailPivot.rotation.z = Math.sin(elapsed * 9) * 0.35;
+    } else {
+      u.state = "climbingUp";
+      u.climbHeight = 0;
+    }
+    return;
+  }
+
+  if (u.state === "climbingUp" && u.escapeTree) {
+    const baseGy = getGroundHeight(catMesh.position.x, catMesh.position.z);
+    const maxClimb = Math.max(2.1, u.escapeTree.perchY - baseGy);
+    u.climbHeight = Math.min(maxClimb, (u.climbHeight || 0) + delta * 3.4);
+    catMesh.position.y = baseGy + u.climbHeight;
+    u.bodyGroup.rotation.x = -0.85; // Nose angled upward climbing the trunk!
+    u.walkCycle += delta * 18;
+    const sw = Math.sin(u.walkCycle) * 0.6;
+    u.legs[0].rotation.x = sw;
+    u.legs[1].rotation.x = -sw;
+    u.legs[2].rotation.x = -sw;
+    u.legs[3].rotation.x = sw;
+    if (u.climbHeight >= maxClimb - 0.02) {
+      u.state = "inTree";
+      u.bodyGroup.rotation.x = 0;
+    }
+    return;
+  }
+
+  if (u.state === "inTree" && u.escapeTree) {
+    const baseGy = getGroundHeight(catMesh.position.x, catMesh.position.z);
+    const maxClimb = Math.max(2.1, u.escapeTree.perchY - baseGy);
+    catMesh.position.y = baseGy + maxClimb;
+    u.bodyGroup.rotation.x = THREE.MathUtils.lerp(u.bodyGroup.rotation.x, 0, Math.min(1, delta * 8));
+    // Face outward peeking down safely at the meadow
+    catMesh.rotation.y = Math.atan2(-catMesh.position.x, -catMesh.position.z);
+    for (const l of u.legs) l.rotation.x = THREE.MathUtils.lerp(l.rotation.x, 0, Math.min(1, delta * 8));
+    u.tailPivot.rotation.z = Math.sin(elapsed * 4.5 + u.swaySeed) * 0.3;
+    return;
+  }
+
+  if (u.state === "climbingDown" && u.escapeTree) {
+    const baseGy = getGroundHeight(catMesh.position.x, catMesh.position.z);
+    u.climbHeight = Math.max(0, (u.climbHeight || 0) - delta * 2.8);
+    catMesh.position.y = baseGy + u.climbHeight;
+    u.bodyGroup.rotation.x = 0.6;
+    u.walkCycle += delta * 14;
+    const sw = Math.sin(u.walkCycle) * 0.45;
+    u.legs[0].rotation.x = sw;
+    u.legs[1].rotation.x = -sw;
+    if (u.climbHeight <= 0.02) {
+      u.bodyGroup.rotation.x = 0;
+      u.escapeTree = null;
+      u.happyHop = 0.75;
+      u.state = "walk";
+      u.targetX = u.homeX;
+      u.targetZ = u.homeZ;
+      u.stateTimer = 10.0;
+    }
+    return;
+  }
+
+  u.bodyGroup.rotation.x = THREE.MathUtils.lerp(u.bodyGroup.rotation.x, 0, Math.min(1, delta * 8));
 
   // Autonomous cozy wander + occasional trips to the Fish Pond to drink or catch fish!
   u.stateTimer -= delta;
@@ -1430,10 +1548,11 @@ export function computeCatMeadowPosition(existingCats) {
     const x = Math.cos(angle) * clampedR;
     const z = Math.sin(angle) * clampedR;
 
-    // Avoid standing right on the front stepping-stone path, reading bench, sign, Cat Store, or Fish Pond
+    // Avoid standing right on the front stepping-stone path, reading bench, sign, Cat Store, Reading Cottage, or Fish Pond
     if (Math.abs(x) < 2.2 && z > 3.5 && z < 14.5) continue;
     if (Math.hypot(x - 6.8, z - 7.6) < 2.4) continue;
     if (Math.hypot(x - 8.2, z - 1.6) < 3.2) continue;
+    if (Math.hypot(x - 10.6, z - 12.2) < 4.6) continue;
     if (Math.hypot(x - POND_CENTER.x, z - POND_CENTER.z) < POND_RADIUS + 1.45) continue;
     if (Math.hypot(x + 3.3, z - 10.6) < 2.3) continue;
 

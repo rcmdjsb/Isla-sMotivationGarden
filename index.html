@@ -67,17 +67,31 @@
     <button type="button" class="btn-inline" id="btn-proximity-auntie">Hear Focus Advice</button>
   </div>
 
+  <!-- Contextual Prompt when Isla steps inside her Reading Cottage -->
+  <div id="cottage-proximity-prompt" class="proximity-prompt hidden" role="status" aria-live="polite">
+    <span class="prompt-sparkle" aria-hidden="true">🏡</span>
+    <span>Welcome inside <strong>Isla's Reading House</strong>! Press <kbd>E</kbd> or</span>
+    <button type="button" class="btn-inline" id="btn-proximity-bookshelf">Look at My Bookshelf</button>
+  </div>
+
   <!-- Celebratory Toast when a new cat arrives -->
   <div id="celebration-toast" class="celebration-toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Bottom Controls Pill -->
+  <!-- Bottom Controls Pill + Quick Play Actions -->
   <footer class="hud-bottom">
-    <div class="controls-hint">
-      <span><strong>Walk:</strong> WASD / Arrows or Click Grass</span>
-      <span class="dot" aria-hidden="true">•</span>
-      <span><strong>Look Around / Up:</strong> Drag</span>
-      <span class="dot" aria-hidden="true">•</span>
-      <span><strong>Explore:</strong> Click Cats &amp; Sky Constellations</span>
+    <div class="bottom-bar-wrap">
+      <div class="controls-hint">
+        <span><strong>Walk:</strong> WASD / Arrows or Click Grass</span>
+        <span class="dot" aria-hidden="true">•</span>
+        <span><strong>Jump:</strong> Space</span>
+        <span class="dot" aria-hidden="true">•</span>
+        <span><strong>Throw Ball:</strong> T</span>
+        <span class="dot" aria-hidden="true">•</span>
+        <span><strong>Look:</strong> Drag</span>
+      </div>
+      <button type="button" class="btn btn-tennis" id="btn-throw-ball" title="Throw a bouncy tennis ball (Press T)">
+        🎾 Throw Ball
+      </button>
     </div>
   </footer>
 
@@ -634,6 +648,36 @@
         </a>
         <div class="spacer"></div>
         <button type="button" class="btn btn-primary" data-close>Back to Meadow</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 12: ISLA'S READING HOUSE INTERACTIVE BOOKSHELF
+       ========================================================= -->
+  <dialog id="dialog-bookshelf" class="story-dialog dialog-wide" aria-labelledby="bookshelf-heading">
+    <div class="dialog-inner bookshelf-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="store-header">
+        <div>
+          <span class="eyebrow">Inside Isla's Reading House</span>
+          <h2 id="bookshelf-heading">📚 Isla's Bookshelf</h2>
+          <p class="dialog-lead store-lead" id="bookshelf-subtitle">
+            Every book you finish is placed right here on your shelf forever! Click any book spine to remember its story and meet the cat it summoned.
+          </p>
+        </div>
+        <div class="store-balance-box">
+          <span class="balance-label">Books Shelved</span>
+          <strong class="balance-value" id="bookshelf-count">📖 0</strong>
+        </div>
+      </div>
+
+      <div id="bookshelf-case" class="wooden-bookcase"></div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-cream" data-close>Back Inside House</button>
+        <button type="button" class="btn btn-primary" id="btn-bookshelf-add-book">📖 Add a Book to My Shelf</button>
       </div>
     </div>
   </dialog>

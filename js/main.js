@@ -28,6 +28,8 @@ import {
 import { STRUCTURE_SPOTS, createPlayStructuresManager } from "./playStructures.js";
 import { ISLA_EASTER_EGGS, buildEasterEggs } from "./easterEggs.js";
 import { PODCAST_STATIONS, buildPodcastStations } from "./podcasts.js";
+import { COTTAGE_CENTER, buildReadingCottage, getBookSpineColor } from "./cottage.js";
+import { createDogAndBallController } from "./dogVisitor.js";
 import {
   ACCESSORIES,
   AUNTIE_CAT_INTRO,
@@ -67,9 +69,13 @@ let draftTraits = generateCatTraits(Date.now());
 let audioInitialized = false;
 let celebrationBoost = 0;
 
-// Walking & camera state
+// Walking, jumping & camera state
 const keysPressed = new Set();
 let walkTarget = null;
+let queuedWalkTarget = null;
+let islaJumpHeight = 0;
+let islaJumpVel = 0;
+let islaThrowAnim = 0;
 let cameraYaw = 0;
 let cameraPitch = 0.34;
 let targetCameraPitch = null;
@@ -355,9 +361,10 @@ function sampleTimeAtmosphere(hour) {
 let currentLanternBase = 1.7;
 let lastTimeBadgeLabel = "";
 
-// Build Meadow World, Fish Pond, Play Structures, Podcast Stations, Hidden Easter Eggs, Sky Constellations, Momma Cat, Auntie Juniper, and Isla
+// Build Meadow World, Fish Pond, Reading Cottage, Play Structures, Podcast Stations, Hidden Easter Eggs, Sky Constellations, Momma Cat, Auntie Juniper, and Isla
 const meadow = buildMeadow(scene);
 const pond = buildFishPond(scene);
+const cottage = buildReadingCottage(scene, getGroundHeight);
 const playStructures = createPlayStructuresManager(scene, getGroundHeight);
 const podcastStations = buildPodcastStations(scene, getGroundHeight);
 const easterEggs = buildEasterEggs(scene, getGroundHeight);
@@ -372,6 +379,37 @@ const isla = createIslaAvatar(avatarConfig);
 isla.position.set(0, 0, 10.2);
 isla.rotation.y = Math.PI;
 scene.add(isla);
+
+// Goofy Meadow Pup & Bouncing Tennis Ball Controller
+const dogController = createDogAndBallController(scene, getGroundHeight, {
+  getIslaPos: () => isla.position,
+  onDogArrive: () => {
+    meadowAudio.playPlayfulBark(false);
+    showToast("🐶 Oh no! A goofy meadow pup bounded in! Chase him away or press T / click 🎾 Throw Ball!");
+  },
+  onDogBark: (happy) => {
+    meadowAudio.playPlayfulBark(happy);
+  },
+  onDogSpotBall: () => {
+    meadowAudio.playPlayfulBark(true);
+    showToast("🎾 Good throw! The goofy pup is zooming after your tennis ball!");
+  },
+  onDogShooed: async (reason) => {
+    pawPoints += 10;
+    await persistAll();
+    updateHudStats();
+    meadowAudio.playStarChime();
+    const dp = dogController.dog.position;
+    spawnArrivalSparkles(dp.x, dp.y + 0.6, dp.z);
+    if (reason === "ball") {
+      showToast("🎾 Awesome throw! The pup chased the tennis ball out of the clearing! Your cats are safe! (+10 Paw Points ⭐)");
+    } else {
+      showToast("🦸‍♀️ Brave Isla chased the goofy pup away! Your cats are climbing safely back down! (+10 Paw Points ⭐)");
+    }
+  },
+});
+
+const debugTriggerDog = new URLSearchParams(window.location.search).get("dog") === "1";
 
 // =========================================================================
 // PERSISTENCE HELPER
@@ -492,6 +530,7 @@ function syncAllCatsToScene() {
   for (const record of cats) {
     addCatToScene(record, false);
   }
+  cottage.syncBooks(cats);
   updateHudStats();
 }
 
@@ -509,6 +548,7 @@ const dialogAuntie = document.getElementById("dialog-auntie");
 const dialogEasterEgg = document.getElementById("dialog-easter-egg");
 const dialogAvatar = document.getElementById("dialog-avatar");
 const dialogPodcast = document.getElementById("dialog-podcast");
+const dialogBookshelf = document.getElementById("dialog-bookshelf");
 
 const allDialogs = [
   dialogMomma,
@@ -522,10 +562,12 @@ const allDialogs = [
   dialogEasterEgg,
   dialogAvatar,
   dialogPodcast,
+  dialogBookshelf,
 ];
 
 const proximityPrompt = document.getElementById("momma-proximity-prompt");
 const auntieProximityPrompt = document.getElementById("auntie-proximity-prompt");
+const cottageProximityPrompt = document.getElementById("cottage-proximity-prompt");
 const celebrationToast = document.getElementById("celebration-toast");
 const milestoneSubtitle = document.getElementById("milestone-subtitle");
 const catCountLabel = document.getElementById("cat-count-label");
@@ -872,6 +914,7 @@ bookForm.addEventListener("submit", async (e) => {
   await persistAll();
 
   const mesh = addCatToScene(newCat, true);
+  cottage.syncBooks(cats);
   updateHudStats();
   dialogBook.close();
 
@@ -1108,6 +1151,7 @@ editForm.addEventListener("submit", async (e) => {
     mesh.userData.record = cat;
     updateNameTag(mesh, cat.name, cat.bookTitle);
   }
+  cottage.syncBooks(cats);
   openCatDetailDialog(cat.id);
 });
 
@@ -1119,6 +1163,7 @@ document.getElementById("btn-delete-cat").addEventListener("click", async () => 
 
   cats = cats.filter((c) => c.id !== cat.id);
   removeCatFromScene(cat.id);
+  cottage.syncBooks(cats);
   await persistAll();
   updateHudStats();
   dialogDetail.close();
@@ -2098,6 +2143,98 @@ dialogPodcast.addEventListener("close", () => {
   meadowAudio.resumeAfterVideo();
 });
 
+// =========================================================================
+// DIALOG 12: ISLA'S READING HOUSE INTERACTIVE BOOKSHELF
+// =========================================================================
+function renderBookshelfModal() {
+  document.getElementById("bookshelf-count").textContent = `📖 ${cats.length}`;
+  const bookcase = document.getElementById("bookshelf-case");
+  bookcase.replaceChildren();
+
+  if (cats.length === 0) {
+    const row = document.createElement("div");
+    row.className = "wood-shelf-row";
+    const empty = document.createElement("div");
+    empty.className = "shelf-empty-note";
+    empty.textContent =
+      "Your cozy wooden bookshelf is ready and waiting! Every book you log adds a colorful hardcover book right onto this shelf.";
+    row.appendChild(empty);
+    bookcase.appendChild(row);
+    return;
+  }
+
+  const perShelf = 11;
+  const shelfCount = Math.max(2, Math.ceil(cats.length / perShelf));
+  for (let s = 0; s < shelfCount; s++) {
+    const row = document.createElement("div");
+    row.className = "wood-shelf-row";
+    const slice = cats.slice(s * perShelf, (s + 1) * perShelf);
+
+    if (slice.length === 0) {
+      const hint = document.createElement("div");
+      hint.className = "shelf-empty-note";
+      hint.textContent = "Room for your next adventure...";
+      row.appendChild(hint);
+    } else {
+      slice.forEach((cat, localIdx) => {
+        const globalIdx = s * perShelf + localIdx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "book-spine-btn";
+        btn.style.backgroundColor = getBookSpineColor(cat.bookTitle, globalIdx);
+        const h = 116 + (hashString(cat.bookTitle + globalIdx) % 24);
+        btn.style.height = `${h}px`;
+        btn.title = `${cat.bookTitle}${cat.bookAuthor ? ` by ${cat.bookAuthor}` : ""} — Cat: ${cat.name}`;
+
+        const spineText = document.createElement("span");
+        spineText.className = "spine-title";
+        spineText.textContent = cat.bookTitle;
+        btn.appendChild(spineText);
+
+        btn.addEventListener("click", () => {
+          dialogBookshelf.close();
+          openCatDetailDialog(cat.id);
+        });
+        row.appendChild(btn);
+      });
+    }
+    bookcase.appendChild(row);
+  }
+}
+
+function openBookshelfDialog() {
+  unlockAudioOnce();
+  walkTarget = null;
+  renderBookshelfModal();
+  if (!dialogBookshelf.open) dialogBookshelf.showModal();
+}
+
+document.getElementById("btn-proximity-bookshelf").addEventListener("click", openBookshelfDialog);
+document.getElementById("btn-bookshelf-add-book").addEventListener("click", () => {
+  dialogBookshelf.close();
+  openBookDialog();
+});
+
+function triggerIslaJump() {
+  if (anyDialogOpen() || islaJumpHeight > 0.02) return;
+  unlockAudioOnce();
+  islaJumpVel = 8.4;
+  meadowAudio.playJumpBoing();
+}
+
+function triggerThrowTennisBall() {
+  if (anyDialogOpen()) return;
+  unlockAudioOnce();
+  islaThrowAnim = 1.0;
+  meadowAudio.playTennisThrow();
+  dogController.throwTennisBall(isla.position, isla.rotation.y);
+  if (dogController.getMode() === "hidden") {
+    showToast("🎾 Boing! You tossed a bouncy tennis ball across the meadow!");
+  }
+}
+
+document.getElementById("btn-throw-ball").addEventListener("click", triggerThrowTennisBall);
+
 // Music mute toggle
 btnToggleMusic.addEventListener("click", () => {
   if (!audioInitialized) {
@@ -2134,6 +2271,8 @@ function getInteractiveTargets() {
     meadow.catStore.userData.nameTag,
     pond.hitBox,
     pond.nameTag,
+    cottage.bookshelfHitBox,
+    ...(cottage.isInside ? [] : [cottage.exteriorHitBox, cottage.nameTag]),
     ...podcastStations.hitboxes,
     ...easterEggs.hitboxes,
     ...playStructures.getHitboxes(),
@@ -2209,6 +2348,26 @@ window.addEventListener("pointerup", (e) => {
       openStoreDialog();
       return;
     }
+    if (hitData.isBookshelf) {
+      openBookshelfDialog();
+      return;
+    }
+    if (hitData.isCottage) {
+      // Guide Isla cleanly to the stone doorstep first, then straight inside through the open front door!
+      const distDoor = Math.hypot(
+        isla.position.x - cottage.doorwayOutsideWorld.x,
+        isla.position.z - cottage.doorwayOutsideWorld.z
+      );
+      if (distDoor > 2.0) {
+        walkTarget = new THREE.Vector3(cottage.doorwayOutsideWorld.x, 0, cottage.doorwayOutsideWorld.z);
+        queuedWalkTarget = new THREE.Vector3(cottage.insideCenterWorld.x, 0, cottage.insideCenterWorld.z);
+      } else {
+        walkTarget = new THREE.Vector3(cottage.insideCenterWorld.x, 0, cottage.insideCenterWorld.z);
+        queuedWalkTarget = null;
+      }
+      showToast("🏡 Walking into Isla's Reading House to see your bookshelf!");
+      return;
+    }
     if (hitData.isFishPond) {
       openPondDialog();
       return;
@@ -2281,11 +2440,19 @@ window.addEventListener("keydown", (e) => {
   if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
     keysPressed.add(key);
     walkTarget = null;
+    queuedWalkTarget = null;
     focusOverride = null;
+  } else if (e.code === "Space" || key === " ") {
+    e.preventDefault();
+    triggerIslaJump();
+  } else if (key === "t") {
+    triggerThrowTennisBall();
   } else if (key === "e" && isNearMomma) {
     openMommaDialog();
   } else if (key === "e" && isNearAuntie) {
     openAuntieDialog();
+  } else if (key === "e" && cottage.isInside) {
+    openBookshelfDialog();
   }
 });
 
@@ -2364,7 +2531,8 @@ function updateIslaMovement(delta) {
       isla.rotation.y += diff * Math.min(1, delta * 10);
       moving = true;
     } else {
-      walkTarget = null;
+      walkTarget = queuedWalkTarget;
+      queuedWalkTarget = null;
     }
   }
 
@@ -2391,6 +2559,7 @@ function updateIslaMovement(delta) {
   const islaRadius = 0.42;
   const dynamicObstacles = [
     ...meadow.obstacles,
+    ...cottage.wallColliders,
     ...podcastStations.obstacles,
     { x: auntieCat.position.x, z: auntieCat.position.z, r: 0.98 },
   ];
@@ -2419,22 +2588,45 @@ function updateIslaMovement(delta) {
     }
   }
 
-  isla.position.y = getGroundHeight(isla.position.x, isla.position.z);
+  // Update Isla's jump gravity physics
+  if (islaJumpHeight > 0 || islaJumpVel !== 0) {
+    islaJumpVel -= 22.0 * delta;
+    islaJumpHeight += islaJumpVel * delta;
+    if (islaJumpHeight <= 0) {
+      islaJumpHeight = 0;
+      islaJumpVel = 0;
+    }
+  }
+  if (islaThrowAnim > 0) {
+    islaThrowAnim = Math.max(0, islaThrowAnim - delta * 3.5);
+  }
+
+  isla.position.y = getGroundHeight(isla.position.x, isla.position.z) + islaJumpHeight;
 
   const u = isla.userData;
-  if (moving) {
+  if (islaJumpHeight > 0.05) {
+    // Joyful airborne jump pose!
+    u.leftLeg.rotation.x = THREE.MathUtils.lerp(u.leftLeg.rotation.x, 0.45, Math.min(1, delta * 14));
+    u.rightLeg.rotation.x = THREE.MathUtils.lerp(u.rightLeg.rotation.x, -0.35, Math.min(1, delta * 14));
+    u.leftArm.rotation.x = THREE.MathUtils.lerp(u.leftArm.rotation.x, -2.2, Math.min(1, delta * 14));
+    u.rightArm.rotation.x = THREE.MathUtils.lerp(u.rightArm.rotation.x, -2.2, Math.min(1, delta * 14));
+    u.bodyPivot.position.y = 0;
+  } else if (moving) {
     u.walkCycle += delta * 11;
     const s = Math.sin(u.walkCycle) * 0.52;
     u.leftLeg.rotation.x = s;
     u.rightLeg.rotation.x = -s;
     u.leftArm.rotation.x = -s * 0.7;
-    u.rightArm.rotation.x = s * 0.7;
+    u.rightArm.rotation.x = islaThrowAnim > 0 ? -1.8 * islaThrowAnim : s * 0.7;
     u.bodyPivot.position.y = Math.abs(Math.sin(u.walkCycle)) * 0.06;
   } else {
     u.leftLeg.rotation.x = THREE.MathUtils.lerp(u.leftLeg.rotation.x, 0, Math.min(1, delta * 10));
     u.rightLeg.rotation.x = THREE.MathUtils.lerp(u.rightLeg.rotation.x, 0, Math.min(1, delta * 10));
     u.leftArm.rotation.x = THREE.MathUtils.lerp(u.leftArm.rotation.x, 0, Math.min(1, delta * 10));
-    u.rightArm.rotation.x = THREE.MathUtils.lerp(u.rightArm.rotation.x, 0, Math.min(1, delta * 10));
+    u.rightArm.rotation.x =
+      islaThrowAnim > 0
+        ? -1.8 * islaThrowAnim
+        : THREE.MathUtils.lerp(u.rightArm.rotation.x, 0, Math.min(1, delta * 10));
     u.bodyPivot.position.y = THREE.MathUtils.lerp(u.bodyPivot.position.y, 0, Math.min(1, delta * 8));
   }
 
@@ -2576,7 +2768,11 @@ function animate() {
     if (distToAuntie > 5.8) hasAutoGreetedAuntie = false;
   }
 
-  // Animate Momma Cat, Auntie Juniper, Fish Pond, Play Structures, Book Cats, and Sky Cat Constellations
+  // Update Isla's Reading House cutaway & interior bookshelf prompt!
+  const cottageState = cottage.update(isla.position, delta);
+  cottageProximityPrompt.classList.toggle("hidden", !cottageState.inside || anyDialogOpen());
+
+  // Animate Momma Cat, Auntie Juniper, Fish Pond, Play Structures, Podcast Stations, Easter Eggs, Goofy Dog, Book Cats, and Sky Constellations
   if (celebrationBoost > 0) celebrationBoost = Math.max(0, celebrationBoost - delta * 0.35);
   animateMommaCat(mommaCat, elapsed, delta, isla.position, celebrationBoost);
   animateAuntieCat(auntieCat, elapsed, delta, isla.position);
@@ -2584,6 +2780,7 @@ function animate() {
   playStructures.animate(elapsed, delta);
   podcastStations.animate(elapsed, delta);
   easterEggs.animate(elapsed, delta, isla.position);
+  dogController.update(elapsed, delta, isla.position, catMeshes, anyDialogOpen());
   animateCatConstellations(constellations, elapsed, delta, starBrightness);
 
   const catPondCallbacks = {
@@ -2597,8 +2794,14 @@ function animate() {
     },
   };
 
+  const dogThreatInfo = {
+    isThreatActive: dogController.isThreatActive(),
+    dogPos: dogController.getDogPosition(),
+    trees: meadow.treePositions,
+  };
+
   for (const catMesh of catMeshes.values()) {
-    animateBookCat(catMesh, elapsed, delta, isla.position, getGroundHeight, catPondCallbacks);
+    animateBookCat(catMesh, elapsed, delta, isla.position, getGroundHeight, catPondCallbacks, dogThreatInfo);
   }
 
   // Meadow life
@@ -2732,6 +2935,9 @@ async function init() {
   playStructures.sync(unlockedStructures);
   easterEggs.markFound(foundEggs);
   syncAllCatsToScene();
+  if (debugTriggerDog) {
+    window.setTimeout(() => dogController.triggerVisitNow(catMeshes), 2200);
+  }
   animate();
 }
 

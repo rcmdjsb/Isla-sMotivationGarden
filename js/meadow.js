@@ -739,9 +739,10 @@ function createWildflowers() {
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
 
-    // Keep the stepping-stone paths and the outer Lakeside Fish Pond clear
+    // Keep the stepping-stone paths, outer Lakeside Fish Pond, and Isla's Reading Cottage clear
     if (Math.abs(x) < 1.8 && z > 3.2 && z < 15.5) continue;
     if (Math.hypot(x + 16.8, z - 1.8) < 6.4) continue;
+    if (Math.hypot(x - 10.6, z - 12.2) < 4.2) continue;
 
     const y = getGroundHeight(x, z);
     const cluster = new THREE.Group();
@@ -1272,7 +1273,7 @@ export function buildMeadow(scene) {
     [15, -13, "blossom", 1.2],
     [19, -3, "golden", 1.15],
     [17, 8, "oak", 1.2],
-    [13, 16, "pine", 1.15],
+    [16.5, 17.5, "pine", 1.15],
     [22, 14, "blossom", 1.1],
     [-7, -18, "pine", 1.3],
     [0, -21, "oak", 1.4],
@@ -1289,12 +1290,15 @@ export function buildMeadow(scene) {
     [29, -9, "blossom", 1.3],
   ];
 
+  const treePositions = [];
   for (const [tx, tz, type, sc] of treeSpecs) {
     const t = createStorybookTree(type, sc);
-    t.position.set(tx, getGroundHeight(tx, tz) - 0.1, tz);
+    const ty = getGroundHeight(tx, tz);
+    t.position.set(tx, ty - 0.1, tz);
     t.rotation.y = (tx * 1.7 + tz) % (Math.PI * 2);
     scene.add(t);
     obstacles.push({ x: tx, z: tz, r: 0.72 * sc });
+    treePositions.push({ x: tx, z: tz, y: ty, scale: sc, perchY: ty + (type === "pine" ? 2.5 : 2.85) * sc });
   }
 
   // Mossy boulders & mushrooms
@@ -1363,6 +1367,7 @@ export function buildMeadow(scene) {
     lanternLights: [...sanctuary.lanternLights, catStore.userData.shopLight],
     catStore,
     obstacles,
+    treePositions,
     walkMarker,
   };
 }

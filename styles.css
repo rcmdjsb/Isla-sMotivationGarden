@@ -333,6 +333,27 @@ textarea:focus-visible {
   pointer-events: none;
 }
 
+.bottom-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-tennis {
+  pointer-events: auto;
+  background: linear-gradient(180deg, #d7fa55, #a9d927);
+  color: #21360a;
+  border: 2px solid #f2ff9e;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+  box-shadow: 0 6px 16px rgba(42, 72, 12, 0.34);
+  white-space: nowrap;
+}
+
+.btn-tennis:hover {
+  background: linear-gradient(180deg, #e1ff6e, #b8e835);
+}
+
 .controls-hint {
   display: inline-flex;
   align-items: center;
@@ -1692,6 +1713,100 @@ textarea:focus-visible {
   margin-top: 3px;
   font-size: 0.76rem;
   color: var(--ink-muted);
+}
+
+/* ========================
+   ISLA'S READING BOOKSHELF
+   ======================== */
+.bookshelf-inner {
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e8d0 100%);
+  border-color: #b88454;
+}
+
+.wooden-bookcase {
+  background: linear-gradient(180deg, #6b4324 0%, #523118 100%);
+  border: 6px solid #7d4e2a;
+  border-radius: 16px;
+  padding: 16px 14px 10px;
+  box-shadow: inset 0 8px 24px rgba(20, 10, 4, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: 48vh;
+  overflow-y: auto;
+}
+
+.wood-shelf-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 146px;
+  padding: 8px 10px 0;
+  border-bottom: 12px solid #966137;
+  box-shadow: 0 5px 0 #5e381b;
+  overflow-x: auto;
+}
+
+.book-spine-btn {
+  appearance: none;
+  border: none;
+  border-radius: 5px 5px 2px 2px;
+  width: 44px;
+  min-width: 44px;
+  height: 132px;
+  padding: 8px 4px;
+  cursor: pointer;
+  color: #fffdf8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  box-shadow:
+    inset 3px 0 6px rgba(255, 255, 255, 0.25),
+    inset -3px 0 6px rgba(0, 0, 0, 0.28),
+    2px 0 6px rgba(0, 0, 0, 0.32);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.book-spine-btn::before,
+.book-spine-btn::after {
+  content: "";
+  width: 82%;
+  height: 2px;
+  background: rgba(255, 232, 156, 0.65);
+  border-radius: 2px;
+}
+
+.book-spine-btn:hover {
+  transform: translateY(-10px);
+  box-shadow:
+    inset 3px 0 6px rgba(255, 255, 255, 0.35),
+    0 10px 18px rgba(0, 0, 0, 0.42);
+}
+
+.spine-title {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  font-weight: 700;
+  max-height: 98px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.shelf-empty-note {
+  color: #f4dfbe;
+  font-style: italic;
+  font-size: 0.92rem;
+  align-self: center;
+  margin: auto;
+  text-align: center;
+  padding: 18px 12px;
 }
 
 @keyframes dialogPop {
