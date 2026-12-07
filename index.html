@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Isla's Cat Clearing — A 3D Reading Meadow</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Mount -->
+  <div id="scene-container" aria-label="Isla's Cat Clearing 3D Meadow"></div>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="clearing-crest">
+      <div class="crest-badge" aria-hidden="true">🐾</div>
+      <div>
+        <h1>Isla's Cat Clearing</h1>
+        <p class="crest-sub" id="milestone-subtitle">🌱 Meadow Newcomer</p>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button type="button" class="btn btn-primary" id="btn-open-log-book">
+        <span aria-hidden="true">📖</span> Add a Book
+      </button>
+      <button type="button" class="btn btn-cream" id="btn-open-momma">
+        <span aria-hidden="true">🎵</span> Momma Aurelia
+      </button>
+      <button type="button" class="btn btn-cream" id="btn-open-journal">
+        <span aria-hidden="true">🐱</span>
+        <span id="cat-count-label">0 Cats</span>
+      </button>
+      <button type="button" class="btn btn-icon" id="btn-toggle-music" title="Toggle Harp Music" aria-label="Toggle Harp Music">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Contextual Prompt when Isla walks near Momma Cat -->
+  <div id="momma-proximity-prompt" class="proximity-prompt hidden" role="status" aria-live="polite">
+    <span class="prompt-sparkle" aria-hidden="true">🎶</span>
+    <span><strong>Momma Aurelia</strong> is playing her harp! Press <kbd>E</kbd> or</span>
+    <button type="button" class="btn-inline" id="btn-proximity-talk">Listen to Her</button>
+  </div>
+
+  <!-- Celebratory Toast when a new cat arrives -->
+  <div id="celebration-toast" class="celebration-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Bottom Controls Pill -->
+  <footer class="hud-bottom">
+    <div class="controls-hint">
+      <span><strong>Walk:</strong> WASD / Arrow Keys or Click the Grass</span>
+      <span class="dot" aria-hidden="true">•</span>
+      <span><strong>Look Around:</strong> Drag</span>
+      <span class="dot" aria-hidden="true">•</span>
+      <span><strong>Meet a Cat:</strong> Click any Cat</span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       DIALOG 1: WISE OLD MOMMA CAT & READING SCIENCE WISDOM
+       ========================================================= -->
+  <dialog id="dialog-momma" class="story-dialog dialog-wide" aria-labelledby="momma-heading">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="momma-header">
+        <div class="momma-avatar" aria-hidden="true">🐱✨</div>
+        <div>
+          <span class="eyebrow">Wise Keeper of the Clearing</span>
+          <h2 id="momma-heading">Momma Aurelia &amp; Her Golden Harp</h2>
+          <p class="momma-quote" id="momma-greeting-text"></p>
+        </div>
+      </div>
+
+      <div class="wisdom-section">
+        <div class="wisdom-tabs" id="wisdom-tabs" role="tablist" aria-label="Why Reading Is Magical"></div>
+        <article class="wisdom-card" id="wisdom-card-content" role="tabpanel"></article>
+      </div>
+
+      <div class="momma-invitation">
+        <div class="invitation-icon" aria-hidden="true">📚🐾</div>
+        <div>
+          <h3>Momma Aurelia's Promise to Isla</h3>
+          <p id="momma-invitation-text"></p>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-cream" data-close>Explore the Meadow</button>
+        <button type="button" class="btn btn-primary btn-lg" id="btn-momma-log-book">
+          ✨ Enter a Book I Read!
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 2: LOG A BOOK & SUMMON A BRAND-NEW CAT
+       ========================================================= -->
+  <dialog id="dialog-book" class="story-dialog" aria-labelledby="book-heading">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+      <span class="eyebrow">Summon a New Meadow Cat</span>
+      <h2 id="book-heading">Tell Momma Aurelia About Your Book!</h2>
+      <p class="dialog-lead">
+        Enter the book you finished and a one-of-a-kind cat will appear in Isla's Cat Clearing and stay here forever.
+      </p>
+
+      <form id="book-form" class="story-form">
+        <div class="field">
+          <label for="input-book-title">Book Title <span class="req">*</span></label>
+          <input
+            id="input-book-title"
+            name="bookTitle"
+            type="text"
+            required
+            maxlength="120"
+            placeholder="e.g., Charlotte's Web, The Magic Tree House..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="input-book-author">Author <span class="opt">(optional)</span></label>
+            <input
+              id="input-book-author"
+              name="bookAuthor"
+              type="text"
+              maxlength="80"
+              placeholder="e.g., E. B. White"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="input-cat-name">Your New Cat's Name</label>
+            <div class="input-with-btn">
+              <input
+                id="input-cat-name"
+                name="catName"
+                type="text"
+                maxlength="32"
+                placeholder="Leave blank or pick a name"
+                autocomplete="off"
+              />
+              <button type="button" class="btn btn-small btn-cream" id="btn-suggest-name" title="Suggest a cute cat name">
+                🎲 Idea
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>How much did you love this book?</label>
+          <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Book Star Rating">
+            <button type="button" class="star-btn active" data-star="1" aria-label="1 star">★</button>
+            <button type="button" class="star-btn active" data-star="2" aria-label="2 stars">★</button>
+            <button type="button" class="star-btn active" data-star="3" aria-label="3 stars">★</button>
+            <button type="button" class="star-btn active" data-star="4" aria-label="4 stars">★</button>
+            <button type="button" class="star-btn active" data-star="5" aria-label="5 stars">★</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="input-book-note">Favorite part or memory <span class="opt">(optional)</span></label>
+          <textarea
+            id="input-book-note"
+            name="bookNote"
+            rows="2"
+            maxlength="240"
+            placeholder="What made you smile, laugh, or feel brave?"
+          ></textarea>
+        </div>
+
+        <div class="cat-preview-box">
+          <div class="preview-swatch" id="preview-swatch" aria-hidden="true"></div>
+          <div class="preview-meta">
+            <strong>Your New Cat's Magical Look</strong>
+            <p id="preview-traits-text">Ginger Marmalade Tabby with Emerald Green eyes and a daisy flower crown</p>
+          </div>
+          <button type="button" class="btn btn-small btn-cream" id="btn-reroll-look">
+            ✨ New Look
+          </button>
+        </div>
+
+        <div class="dialog-footer">
+          <button type="button" class="btn btn-cream" data-close>Cancel</button>
+          <button type="submit" class="btn btn-primary btn-lg">
+            🐾 Welcome Cat to the Clearing!
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 3: CLICKED CAT PROFILE (NAME + BOOK ISLA READ)
+       ========================================================= -->
+  <dialog id="dialog-cat-detail" class="story-dialog" aria-labelledby="detail-cat-name">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div id="cat-detail-view">
+        <div class="cat-profile-header">
+          <div class="cat-coat-orb" id="detail-coat-orb" aria-hidden="true">🐱</div>
+          <div>
+            <span class="eyebrow" id="detail-coat-label">Meadow Cat</span>
+            <h2 id="detail-cat-name">Clover</h2>
+            <p class="cat-personality" id="detail-personality"></p>
+          </div>
+        </div>
+
+        <div class="book-memory-card">
+          <div class="book-ribbon">📖 Book Isla Read</div>
+          <h3 id="detail-book-title">Book Title</h3>
+          <p class="book-author" id="detail-book-author"></p>
+          <div class="book-stars" id="detail-book-stars"></div>
+          <blockquote class="book-note hidden" id="detail-book-note"></blockquote>
+          <p class="book-date" id="detail-book-date"></p>
+        </div>
+
+        <div class="dialog-footer detail-actions">
+          <button type="button" class="btn btn-rose" id="btn-pet-cat">♥ Pet Cat</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-cream btn-small" id="btn-edit-cat">✏️ Edit</button>
+          <button type="button" class="btn btn-primary" data-close>Back to Meadow</button>
+        </div>
+      </div>
+
+      <!-- Inline Edit Mode -->
+      <form id="cat-edit-form" class="story-form hidden">
+        <span class="eyebrow">Update Cat &amp; Book Memory</span>
+        <h3>Edit Details</h3>
+        <div class="field">
+          <label for="edit-cat-name">Cat's Name</label>
+          <input id="edit-cat-name" type="text" required maxlength="32" />
+        </div>
+        <div class="field">
+          <label for="edit-book-title">Book Title</label>
+          <input id="edit-book-title" type="text" required maxlength="120" />
+        </div>
+        <div class="field">
+          <label for="edit-book-author">Author</label>
+          <input id="edit-book-author" type="text" maxlength="80" />
+        </div>
+        <div class="field">
+          <label for="edit-book-note">Favorite part or memory</label>
+          <textarea id="edit-book-note" rows="2" maxlength="240"></textarea>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn btn-danger-ghost btn-small" id="btn-delete-cat">Remove</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-cream" id="btn-cancel-edit">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 4: ISLA'S READING JOURNAL & ALL CATS
+       ========================================================= -->
+  <dialog id="dialog-journal" class="story-dialog dialog-wide" aria-labelledby="journal-heading">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <span class="eyebrow">Isla's Reading Adventure</span>
+      <h2 id="journal-heading">My Clearing Cats &amp; Books</h2>
+
+      <div class="milestone-banner" id="journal-milestone-banner"></div>
+
+      <div id="journal-cat-grid" class="journal-grid"></div>
+
+      <div class="dialog-footer journal-footer">
+        <div class="backup-tools">
+          <button type="button" class="btn btn-cream btn-small" id="btn-export-backup">💾 Save Backup</button>
+          <label class="btn btn-cream btn-small file-label">
+            📂 Restore Backup
+            <input type="file" id="input-import-backup" accept="application/json" hidden />
+          </label>
+        </div>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-primary" id="btn-journal-add-book">📖 Add Another Book</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

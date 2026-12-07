@@ -1,0 +1,987 @@
+import * as THREE from "three";
+
+// Height function: flat walkable clearing in the center, gentle rolling hills around the perimeter
+export function getGroundHeight(x, z) {
+  const r = Math.hypot(x, z);
+  if (r <= 18) return 0;
+  const t = Math.min(1, (r - 18) / 26);
+  const smooth = t * t * (3 - 2 * t);
+  const hills =
+    Math.sin(x * 0.09) * Math.cos(z * 0.08) * 2.2 +
+    Math.sin(x * 0.045 + z * 0.05) * 1.9 +
+    Math.cos(r * 0.12) * 0.8 +
+    2.4;
+  return smooth * Math.max(0.2, hills);
+}
+
+function createMeadowTexture() {
+  const size = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  // Warm sunlit meadow base
+  ctx.fillStyle = "#76b85a";
+  ctx.fillRect(0, 0, size, size);
+
+  // Soft painterly patches of clover, sunbeams, and mossy greens
+  const patches = [
+    { color: "rgba(136, 198, 92, 0.32)", count: 240, minR: 16, maxR: 65 },
+    { color: "rgba(92, 158, 72, 0.28)", count: 220, minR: 18, maxR: 70 },
+    { color: "rgba(166, 212, 108, 0.22)", count: 160, minR: 12, maxR: 48 },
+    { color: "rgba(74, 134, 62, 0.20)", count: 120, minR: 20, maxR: 80 },
+  ];
+
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (const p of patches) {
+    ctx.fillStyle = p.color;
+    for (let i = 0; i < p.count; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = p.minR + rand() * (p.maxR - p.minR);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Subtle grass blade strokes
+  for (let i = 0; i < 4500; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const h = 4 + rand() * 8;
+    ctx.strokeStyle = rand() > 0.5 ? "rgba(182, 224, 120, 0.25)" : "rgba(62, 120, 50, 0.22)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rand() - 0.5) * 4, y - h);
+    ctx.stroke();
+  }
+
+  // Tiny scattered clover & wildflower specks
+  const speckColors = ["#fff9d8", "#ffd4e2", "#e5d4ff", "#ffe57f"];
+  for (let i = 0; i < 600; i++) {
+    ctx.fillStyle = speckColors[Math.floor(rand() * speckColors.length)];
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.arc(rand() * size, rand() * size, 1.4 + rand() * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(9, 9);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSkyDome() {
+  const geo = new THREE.SphereGeometry(120, 32, 20);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color("#68b5e8") },
+      midColor: { value: new THREE.Color("#b8e2f5") },
+      horizonColor: { value: new THREE.Color("#fff3d6") },
+      bottomColor: { value: new THREE.Color("#9ad086") },
+    },
+    vertexShader: `
+      varying vec3 vWorldPosition;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPosition = worldPos.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 midColor;
+      uniform vec3 horizonColor;
+      uniform vec3 bottomColor;
+      varying vec3 vWorldPosition;
+      void main() {
+        float h = normalize(vWorldPosition).y;
+        vec3 col;
+        if (h < 0.0) {
+          col = mix(horizonColor, bottomColor, clamp(-h * 3.0, 0.0, 1.0));
+        } else if (h < 0.25) {
+          col = mix(horizonColor, midColor, smoothstep(0.0, 0.25, h));
+        } else {
+          col = mix(midColor, topColor, smoothstep(0.25, 0.85, h));
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  return new THREE.Mesh(geo, mat);
+}
+
+function createWoodenSign() {
+  const group = new THREE.Group();
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: "#8a5a36", roughness: 0.9 });
+  const darkWoodMat = new THREE.MeshStandardMaterial({ color: "#653e22", roughness: 0.92 });
+
+  // Posts
+  const postGeo = new THREE.CylinderGeometry(0.11, 0.14, 2.35, 10);
+  const leftPost = new THREE.Mesh(postGeo, woodMat);
+  leftPost.position.set(-1.15, 1.15, 0);
+  leftPost.castShadow = true;
+  leftPost.receiveShadow = true;
+  group.add(leftPost);
+
+  const rightPost = new THREE.Mesh(postGeo, woodMat);
+  rightPost.position.set(1.15, 1.15, 0);
+  rightPost.castShadow = true;
+  rightPost.receiveShadow = true;
+  group.add(rightPost);
+
+  // Clean pitched wooden gable roof over the sign
+  const roofPlankGeo = new THREE.BoxGeometry(2.85, 0.1, 0.62);
+  const frontRoof = new THREE.Mesh(roofPlankGeo, darkWoodMat);
+  frontRoof.position.set(0, 2.38, 0.22);
+  frontRoof.rotation.x = 0.42;
+  frontRoof.castShadow = true;
+  group.add(frontRoof);
+
+  const backRoof = new THREE.Mesh(roofPlankGeo, darkWoodMat);
+  backRoof.position.set(0, 2.38, -0.22);
+  backRoof.rotation.x = -0.42;
+  backRoof.castShadow = true;
+  group.add(backRoof);
+
+  const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.11, 0.12), darkWoodMat);
+  ridgeBeam.position.set(0, 2.52, 0);
+  group.add(ridgeBeam);
+
+  // Hand-painted sign board canvas
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#f4e2c2";
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Wood grain border
+  ctx.strokeStyle = "#8a5a36";
+  ctx.lineWidth = 18;
+  ctx.strokeRect(9, 9, 494, 238);
+
+  ctx.strokeStyle = "#cfa56b";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(24, 24, 464, 208);
+
+  // Cute decorative pawprints & stars
+  ctx.fillStyle = "#c9854c";
+  ctx.font = "28px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("✿  🐾  ✿", 256, 68);
+
+  ctx.fillStyle = "#4b2e19";
+  ctx.font = "bold 50px Georgia, serif";
+  ctx.fillText("Isla's", 256, 130);
+
+  ctx.fillStyle = "#2f6b47";
+  ctx.font = "bold 44px Georgia, serif";
+  ctx.fillText("Cat Clearing", 256, 184);
+
+  ctx.fillStyle = "#8c6139";
+  ctx.font = "italic 22px Georgia, serif";
+  ctx.fillText("A Meadow of Stories", 256, 218);
+
+  const signTex = new THREE.CanvasTexture(canvas);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+
+  const boardGeo = new THREE.BoxGeometry(2.55, 1.25, 0.14);
+  const boardMats = [
+    woodMat,
+    woodMat,
+    woodMat,
+    woodMat,
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.78 }),
+    woodMat,
+  ];
+  const board = new THREE.Mesh(boardGeo, boardMats);
+  board.position.set(0, 1.55, 0);
+  board.castShadow = true;
+  board.receiveShadow = true;
+  group.add(board);
+
+  // Little flower cluster at sign base
+  const flowerColors = ["#ff8cb3", "#ffe169", "#c8a2ff"];
+  for (let i = 0; i < 6; i++) {
+    const f = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 8),
+      new THREE.MeshStandardMaterial({ color: flowerColors[i % 3], roughness: 0.7 })
+    );
+    f.position.set(-1.3 + i * 0.52, 0.12, 0.25 + (i % 2) * 0.12);
+    group.add(f);
+  }
+
+  return group;
+}
+
+function createCentralSanctuary() {
+  const group = new THREE.Group();
+
+  // Mossy stone dais
+  const stoneMat = new THREE.MeshStandardMaterial({ color: "#d6cfc0", roughness: 0.92 });
+  const mossMat = new THREE.MeshStandardMaterial({ color: "#6ba353", roughness: 0.95 });
+
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.6, 0.28, 32), stoneMat);
+  dais.position.y = 0.14;
+  dais.receiveShadow = true;
+  dais.castShadow = true;
+  group.add(dais);
+
+  // Outer decorative border stones
+  for (let i = 0; i < 20; i++) {
+    const angle = (i / 20) * Math.PI * 2;
+    const stone = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.32 + (i % 3) * 0.05, 0),
+      i % 4 === 0 ? mossMat : stoneMat
+    );
+    stone.scale.set(1.2, 0.55, 0.9);
+    stone.position.set(Math.cos(angle) * 3.45, 0.13, Math.sin(angle) * 3.45);
+    stone.rotation.y = angle;
+    stone.receiveShadow = true;
+    stone.castShadow = true;
+    group.add(stone);
+  }
+
+  // Woven storybook circular rug
+  const rugCanvas = document.createElement("canvas");
+  rugCanvas.width = 256;
+  rugCanvas.height = 256;
+  const ctx = rugCanvas.getContext("2d");
+  ctx.fillStyle = "#b85c68";
+  ctx.fillRect(0, 0, 256, 256);
+  const rings = [
+    { r: 120, color: "#e5be6b" },
+    { r: 108, color: "#9c4755" },
+    { r: 86, color: "#f2dfbc" },
+    { r: 74, color: "#557d64" },
+    { r: 52, color: "#e8c474" },
+    { r: 42, color: "#b55664" },
+  ];
+  for (const ring of rings) {
+    ctx.beginPath();
+    ctx.arc(128, 128, ring.r, 0, Math.PI * 2);
+    ctx.fillStyle = ring.color;
+    ctx.fill();
+  }
+  const rugTex = new THREE.CanvasTexture(rugCanvas);
+  rugTex.colorSpace = THREE.SRGBColorSpace;
+  const rug = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.1, 2.15, 0.06, 32),
+    new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 })
+  );
+  rug.position.y = 0.31;
+  rug.receiveShadow = true;
+  group.add(rug);
+
+  // Cozy blossom arbor arch curving behind Momma Cat
+  const archGroup = new THREE.Group();
+  const vineWoodMat = new THREE.MeshStandardMaterial({ color: "#7b5233", roughness: 0.9 });
+  const archCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2.65, 0.2, -1.35),
+    new THREE.Vector3(-2.55, 2.5, -1.45),
+    new THREE.Vector3(-1.4, 4.15, -1.5),
+    new THREE.Vector3(0, 4.55, -1.5),
+    new THREE.Vector3(1.4, 4.15, -1.5),
+    new THREE.Vector3(2.55, 2.5, -1.45),
+    new THREE.Vector3(2.65, 0.2, -1.35),
+  ]);
+  const archTube = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 36, 0.14, 10, false), vineWoodMat);
+  archTube.castShadow = true;
+  archGroup.add(archTube);
+
+  // Blossoms and foliage clusters along the arch
+  const leafMat = new THREE.MeshStandardMaterial({ color: "#5da657", roughness: 0.85 });
+  const blossomMats = [
+    new THREE.MeshStandardMaterial({ color: "#ffb7cf", roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: "#ffd8e6", roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: "#fff3c4", roughness: 0.7 }),
+  ];
+
+  for (let i = 0; i <= 28; i++) {
+    const t = i / 28;
+    const pt = archCurve.getPoint(t);
+    const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + (i % 3) * 0.06, 0), leafMat);
+    leaf.position.copy(pt).add(new THREE.Vector3(Math.sin(i * 2.1) * 0.22, Math.cos(i * 1.7) * 0.18, Math.sin(i) * 0.2));
+    leaf.castShadow = true;
+    archGroup.add(leaf);
+
+    if (i % 2 === 0 && t > 0.08 && t < 0.92) {
+      const bloom = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16 + (i % 2) * 0.05, 8, 8),
+        blossomMats[i % blossomMats.length]
+      );
+      bloom.position.copy(pt).add(new THREE.Vector3(Math.cos(i * 3) * 0.24, Math.sin(i * 2) * 0.2, 0.2));
+      archGroup.add(bloom);
+    }
+  }
+  group.add(archGroup);
+
+  // Two warm glowing meadow lanterns flanking the dais entrance
+  const lanternLights = [];
+  for (const side of [-1, 1]) {
+    const lantern = new THREE.Group();
+    lantern.position.set(side * 2.75, 0, 2.05);
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.0, 8), vineWoodMat);
+    pole.position.y = 1.0;
+    pole.castShadow = true;
+    lantern.add(pole);
+
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.07), vineWoodMat);
+    arm.position.set(-side * 0.22, 1.92, 0);
+    lantern.add(arm);
+
+    const glowBulb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.19, 1),
+      new THREE.MeshStandardMaterial({
+        color: "#fff2b2",
+        emissive: "#ffbe55",
+        emissiveIntensity: 1.5,
+        roughness: 0.3,
+      })
+    );
+    glowBulb.position.set(-side * 0.42, 1.66, 0);
+    lantern.add(glowBulb);
+
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 6), vineWoodMat);
+    cap.position.set(-side * 0.42, 1.84, 0);
+    lantern.add(cap);
+
+    const light = new THREE.PointLight("#ffd082", 1.8, 9, 1.6);
+    light.position.set(-side * 0.42, 1.62, 0);
+    lantern.add(light);
+    lanternLights.push(light);
+
+    group.add(lantern);
+  }
+
+  // Stepping stone path leading from the entrance toward Momma Cat
+  const pathPoints = [
+    [0, 4.4], [0.3, 5.7], [-0.2, 7.0], [0.2, 8.3], [-0.25, 9.6], [0.1, 11.0], [-0.1, 12.4], [0.2, 13.8],
+  ];
+  for (let i = 0; i < pathPoints.length; i++) {
+    const [px, pz] = pathPoints[i];
+    const stepStone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.58 + (i % 2) * 0.1, 0.65, 0.1, 10),
+      stoneMat
+    );
+    stepStone.scale.set(1.1, 1, 0.78);
+    stepStone.rotation.y = (i * 0.7) % Math.PI;
+    stepStone.position.set(px, 0.04, pz);
+    stepStone.receiveShadow = true;
+    group.add(stepStone);
+  }
+
+  return { group, lanternLights };
+}
+
+function createStorybookTree(type = "oak", scale = 1) {
+  const tree = new THREE.Group();
+  const trunkMat = new THREE.MeshStandardMaterial({
+    color: type === "blossom" ? "#754c3b" : "#7c5234",
+    roughness: 0.94,
+  });
+
+  if (type === "pine") {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 2.2, 8), trunkMat);
+    trunk.position.y = 1.1;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    tree.add(trunk);
+
+    const pineMat = new THREE.MeshStandardMaterial({ color: "#3d7a4c", roughness: 0.88 });
+    const layers = [
+      { y: 2.3, r: 1.8, h: 2.3 },
+      { y: 3.6, r: 1.4, h: 2.1 },
+      { y: 4.8, r: 0.95, h: 1.8 },
+    ];
+    for (const l of layers) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(l.r, l.h, 8), pineMat);
+      cone.position.y = l.y;
+      cone.castShadow = true;
+      cone.receiveShadow = true;
+      tree.add(cone);
+    }
+  } else {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 2.7, 9), trunkMat);
+    trunk.position.y = 1.35;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    tree.add(trunk);
+
+    const palette =
+      type === "blossom"
+        ? ["#ffb3ca", "#ffc9da", "#ff9ebb"]
+        : type === "golden"
+          ? ["#91c45c", "#a8cf68", "#7db34f"]
+          : ["#5aa152", "#6db55c", "#4b8c47"];
+
+    const puffs = [
+      [0, 3.6, 0, 1.55],
+      [-1.0, 3.1, 0.5, 1.1],
+      [1.05, 3.15, -0.35, 1.15],
+      [0.2, 3.25, 0.95, 1.05],
+      [-0.4, 3.3, -0.95, 1.05],
+      [0.15, 4.45, 0.1, 1.05],
+    ];
+    puffs.forEach(([px, py, pz, pr], idx) => {
+      const puff = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(pr, 1),
+        new THREE.MeshStandardMaterial({ color: palette[idx % palette.length], roughness: 0.85 })
+      );
+      puff.position.set(px, py, pz);
+      puff.castShadow = true;
+      puff.receiveShadow = true;
+      tree.add(puff);
+    });
+  }
+
+  tree.scale.setScalar(scale);
+  return tree;
+}
+
+function createReadingBench() {
+  const bench = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: "#98663d", roughness: 0.88 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: "#684225", roughness: 0.9 });
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 0.72), woodMat);
+  seat.position.y = 0.62;
+  seat.castShadow = true;
+  seat.receiveShadow = true;
+  bench.add(seat);
+
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.52, 0.1), woodMat);
+  back.position.set(0, 1.06, -0.32);
+  back.rotation.x = -0.12;
+  back.castShadow = true;
+  bench.add(back);
+
+  for (const sx of [-0.95, 0.95]) {
+    for (const sz of [-0.26, 0.26]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.12), darkWood);
+      leg.position.set(sx, 0.31, sz);
+      leg.castShadow = true;
+      bench.add(leg);
+    }
+  }
+
+  // Cute stack of storybooks resting on the bench!
+  const bookColors = ["#d95763", "#4c89c8", "#e5b84b"];
+  bookColors.forEach((col, i) => {
+    const book = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42 - i * 0.03, 0.09, 0.3),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 })
+    );
+    book.position.set(0.65, 0.735 + i * 0.092, 0.02);
+    book.rotation.y = (i - 1) * 0.18;
+    book.castShadow = true;
+    bench.add(book);
+  });
+
+  return bench;
+}
+
+function createMushroomCluster(x, z) {
+  const g = new THREE.Group();
+  const stemMat = new THREE.MeshStandardMaterial({ color: "#f6ebd9", roughness: 0.85 });
+  const capMat = new THREE.MeshStandardMaterial({ color: "#dd5252", roughness: 0.75 });
+  const spotMat = new THREE.MeshStandardMaterial({ color: "#fff8eb", roughness: 0.7 });
+
+  const sizes = [
+    [0, 0, 1.0],
+    [0.24, 0.14, 0.68],
+    [-0.2, 0.18, 0.55],
+  ];
+  for (const [dx, dz, s] of sizes) {
+    const m = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.24, 7), stemMat);
+    stem.position.y = 0.12;
+    m.add(stem);
+
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), capMat);
+    cap.position.y = 0.2;
+    cap.castShadow = true;
+    m.add(cap);
+
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), spotMat);
+    dot.position.set(0.07, 0.32, 0.05);
+    m.add(dot);
+
+    m.position.set(dx, 0, dz);
+    m.scale.setScalar(s);
+    g.add(m);
+  }
+  g.position.set(x, getGroundHeight(x, z), z);
+  return g;
+}
+
+function createWildflowers() {
+  const group = new THREE.Group();
+  const colors = ["#fffdf2", "#ffd95e", "#ff9ec4", "#b89bff", "#89d4ff", "#ffa86e"];
+  const stemMat = new THREE.MeshStandardMaterial({ color: "#4e9447", roughness: 0.9 });
+  const centerMat = new THREE.MeshStandardMaterial({ color: "#ffd24d", roughness: 0.7 });
+
+  let seed = 4242;
+  const rand = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const stemGeo = new THREE.CylinderGeometry(0.015, 0.02, 0.28, 5);
+  const bloomGeo = new THREE.DodecahedronGeometry(0.095, 0);
+  const centerGeo = new THREE.SphereGeometry(0.045, 6, 6);
+
+  const bloomMats = colors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
+
+  // Scatter 170 lush wildflower clusters around the clearing
+  for (let i = 0; i < 170; i++) {
+    const angle = rand() * Math.PI * 2;
+    const radius = 4.5 + Math.pow(rand(), 0.75) * 26;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+
+    // Keep the stepping-stone path clear
+    if (Math.abs(x) < 1.8 && z > 3.2 && z < 15.5) continue;
+
+    const y = getGroundHeight(x, z);
+    const cluster = new THREE.Group();
+    const count = 2 + Math.floor(rand() * 3);
+    const matIdx = Math.floor(rand() * bloomMats.length);
+
+    for (let j = 0; j < count; j++) {
+      const fx = (rand() - 0.5) * 0.45;
+      const fz = (rand() - 0.5) * 0.45;
+      const hScale = 0.75 + rand() * 0.6;
+
+      const stem = new THREE.Mesh(stemGeo, stemMat);
+      stem.position.set(fx, 0.14 * hScale, fz);
+      stem.scale.y = hScale;
+      cluster.add(stem);
+
+      const bloom = new THREE.Mesh(bloomGeo, bloomMats[matIdx]);
+      bloom.scale.set(1.2, 0.55, 1.2);
+      bloom.position.set(fx, 0.28 * hScale, fz);
+      cluster.add(bloom);
+
+      if (matIdx === 0) {
+        const c = new THREE.Mesh(centerGeo, centerMat);
+        c.position.set(fx, 0.31 * hScale, fz);
+        cluster.add(c);
+      }
+    }
+
+    cluster.position.set(x, y, z);
+    cluster.userData.swayOffset = rand() * Math.PI * 2;
+    group.add(cluster);
+  }
+
+  return group;
+}
+
+function createClouds() {
+  const group = new THREE.Group();
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: "#ffffff",
+    roughness: 0.95,
+    emissive: "#fff5e4",
+    emissiveIntensity: 0.25,
+  });
+
+  const positions = [
+    [-28, 22, -32, 1.4],
+    [18, 25, -38, 1.6],
+    [38, 20, -10, 1.2],
+    [-36, 24, 12, 1.3],
+    [4, 27, 28, 1.5],
+    [-16, 21, 36, 1.1],
+  ];
+
+  for (const [x, y, z, s] of positions) {
+    const cloud = new THREE.Group();
+    const spheres = [
+      [0, 0, 0, 2.2],
+      [-1.8, -0.3, 0.3, 1.6],
+      [1.9, -0.25, -0.2, 1.7],
+      [0.5, 0.65, 0.2, 1.5],
+      [-0.7, 0.45, -0.4, 1.4],
+    ];
+    for (const [cx, cy, cz, r] of spheres) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudMat);
+      puff.position.set(cx, cy, cz);
+      cloud.add(puff);
+    }
+    cloud.position.set(x, y, z);
+    cloud.scale.setScalar(s);
+    cloud.userData.speed = 0.25 + Math.random() * 0.25;
+    group.add(cloud);
+  }
+
+  return group;
+}
+
+function createButterflies() {
+  const butterflies = [];
+  const palette = ["#ffd166", "#ff99c8", "#8ecae6", "#cdb4db", "#ffe699"];
+
+  for (let i = 0; i < 9; i++) {
+    const b = new THREE.Group();
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: palette[i % palette.length],
+      side: THREE.DoubleSide,
+      roughness: 0.4,
+      emissive: palette[i % palette.length],
+      emissiveIntensity: 0.18,
+    });
+
+    const wingGeo = new THREE.CircleGeometry(0.13, 6);
+    const leftPivot = new THREE.Group();
+    const leftWing = new THREE.Mesh(wingGeo, wingMat);
+    leftWing.position.x = -0.11;
+    leftWing.rotation.x = -Math.PI / 2;
+    leftPivot.add(leftWing);
+
+    const rightPivot = new THREE.Group();
+    const rightWing = new THREE.Mesh(wingGeo, wingMat);
+    rightWing.position.x = 0.11;
+    rightWing.rotation.x = -Math.PI / 2;
+    rightPivot.add(rightWing);
+
+    b.add(leftPivot, rightPivot);
+    const orbitRadius = 4.2 + (i % 5) * 2.5;
+    const centerAngle = (i / 9) * Math.PI * 2;
+    b.userData = {
+      leftPivot,
+      rightPivot,
+      orbitRadius,
+      centerAngle,
+      speed: 0.28 + (i % 3) * 0.12,
+      phase: i * 1.4,
+      height: 1.15 + (i % 4) * 0.35,
+    };
+    butterflies.push(b);
+  }
+  return butterflies;
+}
+
+function createPollenMotes() {
+  const count = 130;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = 1.5 + Math.random() * 22;
+    positions[i * 3] = Math.cos(angle) * r;
+    positions[i * 3 + 1] = 0.5 + Math.random() * 5.2;
+    positions[i * 3 + 2] = Math.sin(angle) * r;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  // Soft glowing circular mote texture (no square pixels!)
+  const moteCanvas = document.createElement("canvas");
+  moteCanvas.width = 64;
+  moteCanvas.height = 64;
+  const mctx = moteCanvas.getContext("2d");
+  const grad = mctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, "rgba(255, 250, 200, 1)");
+  grad.addColorStop(0.45, "rgba(255, 238, 150, 0.75)");
+  grad.addColorStop(1, "rgba(255, 238, 150, 0)");
+  mctx.fillStyle = grad;
+  mctx.fillRect(0, 0, 64, 64);
+  const moteTex = new THREE.CanvasTexture(moteCanvas);
+  moteTex.colorSpace = THREE.SRGBColorSpace;
+
+  const mat = new THREE.PointsMaterial({
+    map: moteTex,
+    color: "#fff8c8",
+    size: 0.28,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  return points;
+}
+
+// Walkable storybook explorer avatar representing Isla
+export function createIslaAvatar() {
+  const group = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: "#f6cfb0", roughness: 0.72 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: "#69422b", roughness: 0.85 });
+  const dressMat = new THREE.MeshStandardMaterial({ color: "#528a74", roughness: 0.8 });
+  const sweaterMat = new THREE.MeshStandardMaterial({ color: "#f2e3c6", roughness: 0.82 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: "#6e462d", roughness: 0.85 });
+  const satchelMat = new THREE.MeshStandardMaterial({ color: "#c95b5b", roughness: 0.78 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: "#282220", roughness: 0.3 });
+
+  const bodyPivot = new THREE.Group();
+  group.add(bodyPivot);
+
+  // Legs
+  const leftLeg = new THREE.Group();
+  leftLeg.position.set(-0.12, 0.42, 0);
+  const legGeo = new THREE.CapsuleGeometry(0.065, 0.24, 6, 8);
+  const lLegMesh = new THREE.Mesh(legGeo, sweaterMat);
+  lLegMesh.position.y = -0.18;
+  lLegMesh.castShadow = true;
+  const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), bootMat);
+  lBoot.position.set(0, -0.34, 0.03);
+  leftLeg.add(lLegMesh, lBoot);
+  bodyPivot.add(leftLeg);
+
+  const rightLeg = new THREE.Group();
+  rightLeg.position.set(0.12, 0.42, 0);
+  const rLegMesh = new THREE.Mesh(legGeo, sweaterMat);
+  rLegMesh.position.y = -0.18;
+  rLegMesh.castShadow = true;
+  const rBoot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), bootMat);
+  rBoot.position.set(0, -0.34, 0.03);
+  rightLeg.add(rLegMesh, rBoot);
+  bodyPivot.add(rightLeg);
+
+  // Cozy meadow tunic / dress
+  const torso = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.68, 14), dressMat);
+  torso.position.y = 0.72;
+  torso.castShadow = true;
+  bodyPivot.add(torso);
+
+  // Little book satchel on her hip
+  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.24), satchelMat);
+  satchel.position.set(0.27, 0.58, 0.02);
+  satchel.rotation.z = -0.15;
+  satchel.castShadow = true;
+  bodyPivot.add(satchel);
+
+  // Arms
+  const armGeo = new THREE.CapsuleGeometry(0.055, 0.24, 6, 8);
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.24, 0.94, 0);
+  const lArmMesh = new THREE.Mesh(armGeo, sweaterMat);
+  lArmMesh.position.y = -0.15;
+  lArmMesh.rotation.z = 0.2;
+  lArmMesh.castShadow = true;
+  leftArm.add(lArmMesh);
+  bodyPivot.add(leftArm);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.24, 0.94, 0);
+  const rArmMesh = new THREE.Mesh(armGeo, sweaterMat);
+  rArmMesh.position.y = -0.15;
+  rArmMesh.rotation.z = -0.2;
+  rArmMesh.castShadow = true;
+  rightArm.add(rArmMesh);
+  bodyPivot.add(rightArm);
+
+  // Head
+  const head = new THREE.Group();
+  head.position.set(0, 1.24, 0);
+
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 14), skinMat);
+  headMesh.castShadow = true;
+  head.add(headMesh);
+
+  // Hair cap + cozy bob
+  const hairTop = new THREE.Mesh(
+    new THREE.SphereGeometry(0.27, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    hairMat
+  );
+  hairTop.position.y = 0.02;
+  hairTop.castShadow = true;
+  head.add(hairTop);
+
+  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), hairMat);
+  hairBack.position.set(0, -0.05, -0.12);
+  head.add(hairBack);
+
+  // Daisy hairclip
+  const clip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.06, 8, 8),
+    new THREE.MeshStandardMaterial({ color: "#ffe36e", roughness: 0.6 })
+  );
+  clip.position.set(0.2, 0.14, 0.12);
+  head.add(clip);
+
+  // Eyes (facing +Z local forward)
+  for (const sx of [-0.085, 0.085]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
+    eye.position.set(sx, 0.01, 0.225);
+    head.add(eye);
+  }
+
+  bodyPivot.add(head);
+
+  // Soft shadow disc under feet
+  const shadowRing = new THREE.Mesh(
+    new THREE.CircleGeometry(0.38, 20),
+    new THREE.MeshBasicMaterial({ color: "#1d3d18", transparent: true, opacity: 0.22, depthWrite: false })
+  );
+  shadowRing.rotation.x = -Math.PI / 2;
+  shadowRing.position.y = 0.02;
+  group.add(shadowRing);
+
+  group.userData = {
+    bodyPivot,
+    leftLeg,
+    rightLeg,
+    leftArm,
+    rightArm,
+    head,
+    walkCycle: 0,
+  };
+
+  return group;
+}
+
+export function buildMeadow(scene) {
+  // Sky dome
+  const sky = createSkyDome();
+  scene.add(sky);
+
+  // Ground mesh with gentle surrounding hills
+  const groundGeo = new THREE.PlaneGeometry(140, 140, 96, 96);
+  groundGeo.rotateX(-Math.PI / 2);
+  const pos = groundGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    pos.setY(i, getGroundHeight(x, z));
+  }
+  groundGeo.computeVertexNormals();
+
+  const groundMat = new THREE.MeshStandardMaterial({
+    map: createMeadowTexture(),
+    roughness: 0.96,
+    metalness: 0.0,
+  });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.receiveShadow = true;
+  ground.name = "meadow-ground";
+  scene.add(ground);
+
+  // Central sanctuary dais + arch + lanterns + stepping stones
+  const sanctuary = createCentralSanctuary();
+  scene.add(sanctuary.group);
+
+  // Entrance sign ("Isla's Cat Clearing")
+  const sign = createWoodenSign();
+  sign.position.set(-3.3, 0, 10.6);
+  sign.rotation.y = 0.34;
+  scene.add(sign);
+
+  // Cozy reading bench near the clearing edge
+  const bench = createReadingBench();
+  bench.position.set(6.8, 0, 7.6);
+  bench.rotation.y = -0.78;
+  scene.add(bench);
+
+  // Perimeter trees framing the meadow clearing
+  const treeSpecs = [
+    [-16, -12, "blossom", 1.15],
+    [-19, -2, "oak", 1.25],
+    [-17, 9, "pine", 1.2],
+    [-12, 16, "blossom", 1.0],
+    [-24, 15, "oak", 1.35],
+    [15, -13, "blossom", 1.2],
+    [19, -3, "golden", 1.15],
+    [17, 8, "oak", 1.2],
+    [13, 16, "pine", 1.15],
+    [22, 14, "blossom", 1.1],
+    [-7, -18, "pine", 1.3],
+    [0, -21, "oak", 1.4],
+    [8, -18, "golden", 1.25],
+    [-25, -19, "pine", 1.45],
+    [24, -20, "pine", 1.4],
+    [-27, 4, "blossom", 1.3],
+    [27, 3, "oak", 1.35],
+    [-19, 23, "pine", 1.35],
+    [18, 24, "oak", 1.25],
+    [-6, 25, "golden", 1.15],
+    [7, 25, "blossom", 1.1],
+    [-28, -9, "oak", 1.4],
+    [29, -9, "blossom", 1.3],
+  ];
+
+  for (const [tx, tz, type, sc] of treeSpecs) {
+    const t = createStorybookTree(type, sc);
+    t.position.set(tx, getGroundHeight(tx, tz) - 0.1, tz);
+    t.rotation.y = (tx * 1.7 + tz) % (Math.PI * 2);
+    scene.add(t);
+  }
+
+  // Mossy boulders & mushrooms
+  const rockMat = new THREE.MeshStandardMaterial({ color: "#9da39a", roughness: 0.94 });
+  const boulderSpecs = [
+    [-9.5, -7.5, 1.1],
+    [10.2, -6.5, 0.95],
+    [-11.5, 4.2, 0.85],
+    [11.5, 2.8, 1.0],
+    [4.5, -12.5, 1.2],
+  ];
+  for (const [bx, bz, bs] of boulderSpecs) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(bs, 1), rockMat);
+    rock.scale.set(1.25, 0.65, 1.0);
+    rock.position.set(bx, getGroundHeight(bx, bz) + bs * 0.25, bz);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+    scene.add(createMushroomCluster(bx + bs * 1.1, bz + 0.5));
+  }
+
+  // Wildflowers
+  const wildflowers = createWildflowers();
+  scene.add(wildflowers);
+
+  // Drifting clouds
+  const clouds = createClouds();
+  scene.add(clouds);
+
+  // Butterflies
+  const butterflies = createButterflies();
+  for (const b of butterflies) scene.add(b);
+
+  // Sunlit pollen motes
+  const pollen = createPollenMotes();
+  scene.add(pollen);
+
+  // Walk destination ripple ring
+  const walkMarker = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.42, 24),
+    new THREE.MeshBasicMaterial({
+      color: "#fff2a8",
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    })
+  );
+  walkMarker.rotation.x = -Math.PI / 2;
+  walkMarker.position.y = 0.05;
+  scene.add(walkMarker);
+
+  return {
+    ground,
+    wildflowers,
+    clouds,
+    butterflies,
+    pollen,
+    lanternLights: sanctuary.lanternLights,
+    walkMarker,
+  };
+}
