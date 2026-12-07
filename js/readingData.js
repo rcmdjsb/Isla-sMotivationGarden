@@ -9,6 +9,78 @@ export const MOMMA_CAT_INTRO = {
     "Every single time you finish a book, come right back here and tell me about it. The music of your story will call a brand-new, one-of-a-kind cat out of the sunlit grass to live in your clearing forever! You can walk up and click any cat anytime to remember its name and the book you read together.",
 };
 
+export const AUNTIE_CAT_INTRO = {
+  name: "Auntie Juniper",
+  title: "Keeper of the Quiet Pond",
+  greeting:
+    "Well hello there, adventurous Isla! Come sit by the water with me for a spell. Do you know the greatest secret of every brave explorer and clever cat?",
+  promise:
+    "Focus is a real-life superpower—and reading is the very best way to train it! Every time you settle in with a story, you build a calmer, sharper, stronger mind. Plus, every 10 books you read lets you release a magical Special Fish right into our pond!",
+};
+
+export const FOCUS_SUPERPOWER_CARDS = [
+  {
+    id: "superpower",
+    icon: "🎯",
+    badge: "Your Superpower",
+    stat: "Focus = Real-Life Superpower",
+    headline: "Aiming your attention is rarer—and stronger—than magic",
+    body:
+      "Watch how a cat sits totally still beside the pond, spotting a single shiny ripple before the perfect pounce. Today's world is full of buzzing, blinking screens that tug your attention everywhere—so learning to stay with ONE book gives you a genuine superpower!",
+    highlights: [
+      "Deep focus helps you notice tiny clues and details other people rush past",
+      "A focused mind lets you finish hard puzzles, art projects, and big adventures",
+      "The best readers aren't born focused—they train their focus one fun page at a time!",
+    ],
+    source: "Cognitive Attention & Deep Reading Research (Maryanne Wolf, Tufts/UCLA)",
+  },
+  {
+    id: "muscle",
+    icon: "💪",
+    badge: "Focus Muscle",
+    stat: "5 min → 10 min → 20 min",
+    headline: "Reading literally trains your brain's focus muscle",
+    body:
+      "Unlike short videos that flash a new picture every 2 seconds, a book asks your brain to hold the whole adventure together inside your imagination. Neuroscientists found that reading strengthens the prefrontal cortex—your brain's 'captain' for focus and self-control!",
+    chart: [
+      { label: "Week 1 (5 min)", value: "Warming up!", pct: 35, highlight: false },
+      { label: "Week 3 (12 min)", value: "Getting steady!", pct: 68, highlight: false },
+      { label: "Habit (20 min)", value: "Deep Focus Superpower!", pct: 100, highlight: true },
+    ],
+    source: "Developmental Neuroscience of Sustained Attention & Reading Practice",
+  },
+  {
+    id: "trick",
+    icon: "🌊",
+    badge: "Pond Ripple Trick",
+    stat: "Just 2 Pages to Start",
+    headline: "Auntie Juniper's secret for wiggly-brain days",
+    body:
+      "Even the wisest cats get restless paws sometimes! When it feels hard to settle down and read, try my Pond Ripple Trick: take 3 slow belly breaths, picture the water going smooth and glassy, and promise yourself you'll read just TWO pages.",
+    highlights: [
+      "Step 1: Pick a cozy spot away from noisy screens—just like this quiet pond",
+      "Step 2: Take 3 slow breaths until your thoughts feel calm like still water",
+      "Step 3: Read just 2 pages—once the adventure starts, your focus clicks right in!",
+    ],
+    source: "Mindful Reading & Attention Reset Strategies for Young Readers",
+  },
+  {
+    id: "adventurers",
+    icon: "🧭",
+    badge: "Explorer Brain",
+    stat: "Built for Big Adventures",
+    headline: "Every real-world explorer relies on focus",
+    body:
+      "Wildlife trackers, astronauts, deep-sea divers, and storybook heroes all share one trait: they can tune out distractions and stay locked on their mission. Every book you read makes your adventurous spirit even braver and wiser!",
+    highlights: [
+      "Strong focus makes learning new sports, music, and science way faster",
+      "Reading builds patience—helping you stay cool when an adventure gets tricky",
+      "Start with illustrated adventures or graphic novels—every single page counts!",
+    ],
+    source: "Executive Function & Long-Term Learning Studies",
+  },
+];
+
 export const READING_DATA_CARDS = [
   {
     id: "words",

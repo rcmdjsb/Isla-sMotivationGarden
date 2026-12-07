@@ -10,16 +10,19 @@ const IDB_STORE = "garden_state";
 
 function normalizeState(raw) {
   if (Array.isArray(raw)) {
-    return { version: 2, cats: raw, points: 0, bag: [], updatedAt: null };
+    return { version: 3, cats: raw, points: 0, bag: [], fishFood: 0, specialFish: [], structures: [], updatedAt: null };
   }
   if (!raw || typeof raw !== "object") {
-    return { version: 2, cats: [], points: 0, bag: [], updatedAt: null };
+    return { version: 3, cats: [], points: 0, bag: [], fishFood: 0, specialFish: [], structures: [], updatedAt: null };
   }
   return {
-    version: 2,
+    version: 3,
     cats: Array.isArray(raw.cats) ? raw.cats : [],
     points: typeof raw.points === "number" && Number.isFinite(raw.points) ? Math.max(0, Math.floor(raw.points)) : 0,
     bag: Array.isArray(raw.bag) ? raw.bag : [],
+    fishFood: typeof raw.fishFood === "number" && Number.isFinite(raw.fishFood) ? Math.max(0, Math.floor(raw.fishFood)) : 0,
+    specialFish: Array.isArray(raw.specialFish) ? raw.specialFish : [],
+    structures: Array.isArray(raw.structures) ? raw.structures : [],
     updatedAt: raw.updatedAt || null,
   };
 }
@@ -40,11 +43,14 @@ function writeLocalState(state) {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
         updatedAt: state.updatedAt || new Date().toISOString(),
         cats: state.cats,
         points: state.points,
         bag: state.bag,
+        fishFood: state.fishFood || 0,
+        specialFish: state.specialFish || [],
+        structures: state.structures || [],
       })
     );
   } catch (err) {
@@ -133,11 +139,14 @@ async function syncToServer(state) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        version: 2,
+        version: 3,
         updatedAt: state.updatedAt || new Date().toISOString(),
         cats: state.cats,
         points: state.points,
         bag: state.bag,
+        fishFood: state.fishFood || 0,
+        specialFish: state.specialFish || [],
+        structures: state.structures || [],
       }),
     });
   } catch {
@@ -188,9 +197,12 @@ export function exportGardenToFile(state) {
     {
       clearing: "Isla's Cat Clearing",
       exportedAt: new Date().toISOString(),
-      version: 2,
+      version: 3,
       points: state.points || 0,
       bag: state.bag || [],
+      fishFood: state.fishFood || 0,
+      specialFish: state.specialFish || [],
+      structures: state.structures || [],
       cats: state.cats || [],
     },
     null,

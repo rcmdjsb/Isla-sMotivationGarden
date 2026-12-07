@@ -57,6 +57,13 @@
     <button type="button" class="btn-inline" id="btn-proximity-talk">Listen to Her</button>
   </div>
 
+  <!-- Contextual Prompt when Isla walks near Auntie Juniper by the Pond -->
+  <div id="auntie-proximity-prompt" class="proximity-prompt hidden" role="status" aria-live="polite">
+    <span class="prompt-sparkle" aria-hidden="true">🌊</span>
+    <span><strong>Auntie Juniper</strong> is relaxing by the pond! Press <kbd>E</kbd> or</span>
+    <button type="button" class="btn-inline" id="btn-proximity-auntie">Hear Focus Advice</button>
+  </div>
+
   <!-- Celebratory Toast when a new cat arrives -->
   <div id="celebration-toast" class="celebration-toast hidden" role="status" aria-live="polite"></div>
 
@@ -390,7 +397,8 @@
       <div class="store-tabs" id="store-tabs" role="tablist" aria-label="Cat Store Categories">
         <button type="button" class="wisdom-tab active" data-store-tab="hat" role="tab" aria-selected="true">🎩 Hats</button>
         <button type="button" class="wisdom-tab" data-store-tab="collar" role="tab" aria-selected="false">🔔 Collars &amp; Capes</button>
-        <button type="button" class="wisdom-tab" data-store-tab="food" role="tab" aria-selected="false">🐟 Special Food</button>
+        <button type="button" class="wisdom-tab" data-store-tab="food" role="tab" aria-selected="false">🐟 Food &amp; Fish Flakes</button>
+        <button type="button" class="wisdom-tab" data-store-tab="play" role="tab" aria-selected="false">🎡 Toys &amp; Play</button>
         <button type="button" class="wisdom-tab" data-store-tab="bag" role="tab" aria-selected="false" id="tab-store-bag">🎒 Present Bag (0)</button>
       </div>
 
@@ -399,6 +407,108 @@
       <div class="dialog-footer">
         <button type="button" class="btn btn-cream" data-close>Back to Clearing</button>
         <button type="button" class="btn btn-primary" id="btn-store-add-book">📖 Read a Book (+50 pts)</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 7: MEADOW FISH POND (FEED FISH & 10-BOOK SPECIAL FISH!)
+       ========================================================= -->
+  <dialog id="dialog-pond" class="story-dialog dialog-wide" aria-labelledby="pond-heading">
+    <div class="dialog-inner pond-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="store-header">
+        <div>
+          <span class="eyebrow">Meadow Koi Sanctuary</span>
+          <h2 id="pond-heading">🐟 Isla's Meadow Fish Pond</h2>
+          <p class="dialog-lead store-lead">
+            Your cats love strolling over here to drink cool water and playfully splash for fish! Feed the pond with Sparkling Fish Food from the Cat Store, and unlock a brand-new <strong>Special Fish every 10 books</strong> you read!
+          </p>
+        </div>
+        <div class="pond-food-box">
+          <span class="balance-label">Fish Food</span>
+          <strong class="balance-value" id="pond-food-count">🫧 0</strong>
+        </div>
+      </div>
+
+      <div class="pond-actions-row">
+        <button type="button" class="btn btn-pond btn-lg" id="btn-feed-pond">
+          🫧 Sprinkle Fish Food!
+        </button>
+        <button type="button" class="btn btn-gold" id="btn-pond-buy-food">
+          🛍️ Buy Fish Food (15 pts)
+        </button>
+      </div>
+
+      <!-- Every-10-Books Special Fish Unlock Box -->
+      <div class="special-fish-panel" id="pond-special-panel">
+        <div class="milestone-top">
+          <span id="pond-milestone-title">🌟 Next Special Fish: Golden Sunbeam Koi</span>
+          <span id="pond-milestone-progress">0 / 10 books</span>
+        </div>
+        <p class="milestone-note" id="pond-milestone-desc"></p>
+        <div class="milestone-progress-track">
+          <div class="milestone-progress-fill pond-progress-fill" id="pond-progress-fill"></div>
+        </div>
+
+        <form id="special-fish-form" class="special-fish-form hidden">
+          <input
+            id="input-special-fish-name"
+            type="text"
+            maxlength="28"
+            placeholder="Give your new Special Fish a name (e.g., Sunny, Ripple)..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-primary">
+            ✨ Add Special Fish to Pond!
+          </button>
+        </form>
+      </div>
+
+      <h3 class="pond-list-heading">Swimming in Isla's Pond</h3>
+      <div id="pond-fish-list" class="pond-fish-grid"></div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-cream" data-close>Back to Meadow</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 8: AUNTIE JUNIPER — READING & FOCUS SUPERPOWER ADVICE
+       ========================================================= -->
+  <dialog id="dialog-auntie" class="story-dialog dialog-wide" aria-labelledby="auntie-heading">
+    <div class="dialog-inner pond-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="momma-header">
+        <div class="momma-avatar" aria-hidden="true">🐱🎯</div>
+        <div>
+          <span class="eyebrow">Keeper of the Quiet Pond</span>
+          <h2 id="auntie-heading">Auntie Juniper: Focus Is Your Superpower!</h2>
+          <p class="momma-quote" id="auntie-greeting-text"></p>
+        </div>
+      </div>
+
+      <div class="wisdom-section">
+        <div class="wisdom-tabs" id="auntie-focus-tabs" role="tablist" aria-label="Developing Your Focus Superpower"></div>
+        <article class="wisdom-card" id="auntie-focus-card" role="tabpanel"></article>
+      </div>
+
+      <div class="momma-invitation">
+        <div class="invitation-icon" aria-hidden="true">🎯🐟</div>
+        <div>
+          <h3>Auntie Juniper's Lakeside Tip for Isla</h3>
+          <p id="auntie-promise-text"></p>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-pond" id="btn-auntie-open-pond">🐟 Visit the Fish Pond</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-cream" data-close>Back to Lakeside</button>
+        <button type="button" class="btn btn-primary" id="btn-auntie-log-book">📖 Log a Book!</button>
       </div>
     </div>
   </dialog>

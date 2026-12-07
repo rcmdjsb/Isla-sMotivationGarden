@@ -1,10 +1,16 @@
 import * as THREE from "three";
 
-// Height function: flat walkable clearing in the center, gentle rolling hills around the perimeter
+// Height function: flat walkable central clearing + flat lakeside terrace for the pond outside the meadow,
+// surrounded by gentle rolling hills around the outer perimeter
 export function getGroundHeight(x, z) {
+  const distPond = Math.hypot(x + 16.8, z - 1.8);
   const r = Math.hypot(x, z);
-  if (r <= 18) return 0;
-  const t = Math.min(1, (r - 18) / 26);
+  if (r <= 18 || distPond <= 7.8) return 0;
+
+  // Smooth blend from flat lakeside terrace into surrounding hills
+  const meadowT = Math.min(1, Math.max(0, (r - 18) / 24));
+  const pondT = Math.min(1, Math.max(0, (distPond - 7.8) / 9));
+  const t = Math.min(meadowT, pondT);
   const smooth = t * t * (3 - 2 * t);
   const hills =
     Math.sin(x * 0.09) * Math.cos(z * 0.08) * 2.2 +
@@ -376,6 +382,10 @@ function createCentralSanctuary() {
   const pathPoints = [
     [0, 4.4], [0.3, 5.7], [-0.2, 7.0], [0.2, 8.3], [-0.25, 9.6], [0.1, 11.0], [-0.1, 12.4], [0.2, 13.8],
   ];
+  // Winding meadow footpath leading west out to the lakeside Fish Pond & Auntie Juniper!
+  const pondPathPoints = [
+    [-4.3, 1.5], [-5.7, 1.8], [-7.1, 1.5], [-8.5, 1.9], [-9.9, 1.7],
+  ];
   for (let i = 0; i < pathPoints.length; i++) {
     const [px, pz] = pathPoints[i];
     const stepStone = new THREE.Mesh(
@@ -384,6 +394,18 @@ function createCentralSanctuary() {
     );
     stepStone.scale.set(1.1, 1, 0.78);
     stepStone.rotation.y = (i * 0.7) % Math.PI;
+    stepStone.position.set(px, 0.04, pz);
+    stepStone.receiveShadow = true;
+    group.add(stepStone);
+  }
+  for (let i = 0; i < pondPathPoints.length; i++) {
+    const [px, pz] = pondPathPoints[i];
+    const stepStone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.48 + (i % 2) * 0.08, 0.56, 0.09, 10),
+      stoneMat
+    );
+    stepStone.scale.set(1.15, 1, 0.78);
+    stepStone.rotation.y = (i * 0.6) % Math.PI;
     stepStone.position.set(px, 0.04, pz);
     stepStone.receiveShadow = true;
     group.add(stepStone);
@@ -717,8 +739,9 @@ function createWildflowers() {
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
 
-    // Keep the stepping-stone path clear
+    // Keep the stepping-stone paths and the outer Lakeside Fish Pond clear
     if (Math.abs(x) < 1.8 && z > 3.2 && z < 15.5) continue;
+    if (Math.hypot(x + 16.8, z - 1.8) < 6.4) continue;
 
     const y = getGroundHeight(x, z);
     const cluster = new THREE.Group();
@@ -1120,11 +1143,12 @@ export function buildMeadow(scene) {
   catStore.rotation.y = -1.22;
   scene.add(catStore);
 
-  // Perimeter trees framing the meadow clearing
+  // Perimeter trees framing the meadow clearing & lakeside pond bank
   const treeSpecs = [
     [-16, -12, "blossom", 1.15],
-    [-19, -2, "oak", 1.25],
-    [-17, 9, "pine", 1.2],
+    [-25, -4, "blossom", 1.35],
+    [-25, 6, "oak", 1.3],
+    [-18, 11.5, "pine", 1.2],
     [-12, 16, "blossom", 1.0],
     [-24, 15, "oak", 1.35],
     [15, -13, "blossom", 1.2],
@@ -1137,13 +1161,13 @@ export function buildMeadow(scene) {
     [8, -18, "golden", 1.25],
     [-25, -19, "pine", 1.45],
     [24, -20, "pine", 1.4],
-    [-27, 4, "blossom", 1.3],
+    [-29, 2, "blossom", 1.4],
     [27, 3, "oak", 1.35],
     [-19, 23, "pine", 1.35],
     [18, 24, "oak", 1.25],
     [-6, 25, "golden", 1.15],
     [7, 25, "blossom", 1.1],
-    [-28, -9, "oak", 1.4],
+    [-28, -11, "oak", 1.4],
     [29, -9, "blossom", 1.3],
   ];
 
@@ -1159,7 +1183,7 @@ export function buildMeadow(scene) {
   const boulderSpecs = [
     [-9.5, -7.5, 1.1],
     [10.2, -6.5, 0.95],
-    [-11.5, 4.2, 0.85],
+    [-10.2, 8.8, 0.85],
     [11.5, 2.8, 1.0],
     [4.5, -12.5, 1.2],
   ];

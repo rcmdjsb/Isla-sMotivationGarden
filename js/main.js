@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { buildMeadow, createIslaAvatar, getGroundHeight } from "./meadow.js";
 import {
+  animateAuntieCat,
   animateBookCat,
   animateMommaCat,
   computeCatMeadowPosition,
+  createAuntieCat,
   createBookCat,
   createEmojiSprite,
   createHeartSprite,
@@ -17,9 +19,19 @@ import {
   buildCatConstellations,
 } from "./constellations.js";
 import {
+  POND_CENTER,
+  POND_RADIUS,
+  animateFishPond,
+  buildFishPond,
+  getSpecialFishTier,
+} from "./pond.js";
+import { createPlayStructuresManager } from "./playStructures.js";
+import {
   ACCESSORIES,
+  AUNTIE_CAT_INTRO,
   COAT_STYLES,
   EYE_COLORS,
+  FOCUS_SUPERPOWER_CARDS,
   MOMMA_CAT_INTRO,
   READING_DATA_CARDS,
   generateCatTraits,
@@ -37,6 +49,9 @@ import { meadowAudio } from "./audio.js";
 let cats = [];
 let pawPoints = 0;
 let presentBag = []; // array of itemIds saved for later gifting
+let fishFoodCount = 0;
+let specialFish = []; // unlocked every 10 books read!
+let unlockedStructures = []; // bought cat toys & unlocked play structures (cat wheel, catio, tower)
 const catMeshes = new Map(); // id -> THREE.Group
 const floatingParticles = []; // hearts, treats & arrival sparkles
 
@@ -61,9 +76,11 @@ let focusOverride = null; // { target: Vector3, timer: number }
 let starlightMode = false;
 let starlightAmount = 0;
 
-// Proximity auto-greet hysteresis for Momma Cat
+// Proximity auto-greet hysteresis for Momma Cat & Auntie Juniper
 let hasAutoGreetedThisApproach = false;
 let isNearMomma = false;
+let hasAutoGreetedAuntie = false;
+let isNearAuntie = false;
 
 // =========================================================================
 // THREE.JS SCENE SETUP
@@ -334,11 +351,16 @@ function sampleTimeAtmosphere(hour) {
 let currentLanternBase = 1.7;
 let lastTimeBadgeLabel = "";
 
-// Build Meadow World, Sky Cat Constellations, Momma Cat + Harp, and Isla's avatar
+// Build Meadow World, Fish Pond, Play Structures Manager, Sky Cat Constellations, Momma Cat + Harp, and Isla's avatar
 const meadow = buildMeadow(scene);
+const pond = buildFishPond(scene);
+const playStructures = createPlayStructuresManager(scene, getGroundHeight);
 const constellations = buildCatConstellations(scene);
 const mommaCat = createMommaCatWithHarp();
 scene.add(mommaCat);
+
+const auntieCat = createAuntieCat();
+scene.add(auntieCat);
 
 const isla = createIslaAvatar();
 isla.position.set(0, 0, 10.2);
@@ -353,6 +375,9 @@ async function persistAll() {
     cats,
     points: pawPoints,
     bag: presentBag,
+    fishFood: fishFoodCount,
+    specialFish,
+    structures: unlockedStructures,
   });
 }
 
@@ -471,10 +496,22 @@ const dialogDetail = document.getElementById("dialog-cat-detail");
 const dialogJournal = document.getElementById("dialog-journal");
 const dialogConstellation = document.getElementById("dialog-constellation");
 const dialogStore = document.getElementById("dialog-store");
+const dialogPond = document.getElementById("dialog-pond");
+const dialogAuntie = document.getElementById("dialog-auntie");
 
-const allDialogs = [dialogMomma, dialogBook, dialogDetail, dialogJournal, dialogConstellation, dialogStore];
+const allDialogs = [
+  dialogMomma,
+  dialogBook,
+  dialogDetail,
+  dialogJournal,
+  dialogConstellation,
+  dialogStore,
+  dialogPond,
+  dialogAuntie,
+];
 
 const proximityPrompt = document.getElementById("momma-proximity-prompt");
+const auntieProximityPrompt = document.getElementById("auntie-proximity-prompt");
 const celebrationToast = document.getElementById("celebration-toast");
 const milestoneSubtitle = document.getElementById("milestone-subtitle");
 const catCountLabel = document.getElementById("cat-count-label");
@@ -767,9 +804,16 @@ bookForm.addEventListener("submit", async (e) => {
     target: new THREE.Vector3(position.x, 0.7, position.z),
     timer: 3.4,
   };
-  showToast(
-    `🎵 Momma Aurelia plays "${songTitle}" for ${catName}! (+${POINTS_PER_BOOK} Paw Points ⭐)`
-  );
+  const unlockedNewSpecialFish = cats.length > 0 && cats.length % 10 === 0;
+  if (unlockedNewSpecialFish) {
+    showToast(
+      `🌟 ${cats.length} Books!! Momma Aurelia plays "${songTitle}" & you unlocked a Special Fish for the Pond! 🐟`
+    );
+  } else {
+    showToast(
+      `🎵 Momma Aurelia plays "${songTitle}" for ${catName}! (+${POINTS_PER_BOOK} Paw Points ⭐)`
+    );
+  }
 
   const toCatX = position.x - isla.position.x;
   const toCatZ = position.z - isla.position.z;
@@ -1086,8 +1130,15 @@ function openJournalDialog() {
 document.getElementById("btn-open-journal").addEventListener("click", openJournalDialog);
 
 document.getElementById("btn-export-backup").addEventListener("click", () => {
-  exportGardenToFile({ cats, points: pawPoints, bag: presentBag });
-  showToast("💾 Saved a backup file of Isla's cats & Paw Points!");
+  exportGardenToFile({
+    cats,
+    points: pawPoints,
+    bag: presentBag,
+    fishFood: fishFoodCount,
+    specialFish,
+    structures: unlockedStructures,
+  });
+  showToast("💾 Saved a backup file of Isla's clearing!");
 });
 
 document.getElementById("input-import-backup").addEventListener("change", async (e) => {
@@ -1114,6 +1165,18 @@ document.getElementById("input-import-backup").addEventListener("change", async 
     }
     if (Array.isArray(parsed.bag) && parsed.bag.length > presentBag.length) {
       presentBag = parsed.bag;
+    }
+    if (typeof parsed.fishFood === "number" && parsed.fishFood > fishFoodCount) {
+      fishFoodCount = parsed.fishFood;
+    }
+    if (Array.isArray(parsed.specialFish) && parsed.specialFish.length > specialFish.length) {
+      specialFish = parsed.specialFish;
+      pond.syncSpecialFish(specialFish);
+    }
+    if (Array.isArray(parsed.structures)) {
+      const mergedStruct = new Set([...unlockedStructures, ...parsed.structures]);
+      unlockedStructures = Array.from(mergedStruct);
+      playStructures.sync(unlockedStructures);
     }
     await persistAll();
     syncAllCatsToScene();
@@ -1316,6 +1379,12 @@ function renderStoreDialog() {
   const selectedRecipient = storeSelectEl.value;
   const chosenCat = cats.find((c) => c.id === selectedRecipient);
 
+  // Hide cat recipient bar when browsing Meadow Toys & Play Structures
+  const recipientBar = storeSelectEl.closest(".store-recipient-bar");
+  if (recipientBar) {
+    recipientBar.classList.toggle("hidden", activeStoreTab === "play");
+  }
+
   for (const item of filtered) {
     const card = document.createElement("div");
     card.className = "store-item-card";
@@ -1330,7 +1399,20 @@ function renderStoreDialog() {
     h4.textContent = item.name;
     const price = document.createElement("div");
     price.className = "store-price-tag";
-    price.textContent = `⭐ ${item.price} Paw Points`;
+
+    const alreadyBuilt = item.isStructure && unlockedStructures.includes(item.id);
+    const booksNeeded = item.unlockBooks || 0;
+    const isMilestoneLocked = item.isStructure && cats.length < booksNeeded;
+
+    if (alreadyBuilt) {
+      price.textContent = "✅ Placed in Isla's Clearing!";
+    } else if (isMilestoneLocked) {
+      price.textContent = `🔒 Unlocks at ${booksNeeded} Books • ⭐ ${item.price} pts`;
+    } else if (item.isPondFood) {
+      price.textContent = `⭐ ${item.price} pts • Owned: 🫧 ${fishFoodCount}`;
+    } else {
+      price.textContent = `⭐ ${item.price} Paw Points`;
+    }
     info.append(h4, price);
     top.append(orb, info);
 
@@ -1341,11 +1423,26 @@ function renderStoreDialog() {
     const canAfford = pawPoints >= item.price;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = canAfford ? "btn btn-gold btn-small store-buy-btn" : "btn btn-cream btn-small store-buy-btn";
-    btn.disabled = !canAfford;
+    btn.className =
+      alreadyBuilt
+        ? "btn btn-cream btn-small store-buy-btn"
+        : !isMilestoneLocked && canAfford
+          ? "btn btn-gold btn-small store-buy-btn"
+          : "btn btn-cream btn-small store-buy-btn";
 
-    if (!canAfford) {
+    if (alreadyBuilt) {
+      btn.disabled = false;
+      btn.textContent = `👀 Visit ${item.name}`;
+    } else if (isMilestoneLocked) {
+      btn.disabled = true;
+      btn.textContent = `Read ${booksNeeded - cats.length} more ${booksNeeded - cats.length === 1 ? "book" : "books"} to unlock`;
+    } else if (!canAfford) {
+      btn.disabled = true;
       btn.textContent = `Need ⭐ ${item.price - pawPoints} more pts`;
+    } else if (item.isPondFood) {
+      btn.textContent = `🫧 Buy Fish Food (${item.price} pts)`;
+    } else if (item.isStructure) {
+      btn.textContent = `✨ Place in Meadow (${item.price} pts)`;
     } else if (chosenCat) {
       btn.textContent =
         item.category === "food"
@@ -1356,10 +1453,44 @@ function renderStoreDialog() {
     }
 
     btn.addEventListener("click", async () => {
-      if (pawPoints < item.price) return;
+      if (alreadyBuilt) {
+        dialogStore.close();
+        const m = playStructures.interact(item.id);
+        if (m) {
+          focusOverride = { target: new THREE.Vector3(m.position.x, m.position.y + 1.0, m.position.z), timer: 3.0 };
+          spawnArrivalSparkles(m.position.x, m.position.y, m.position.z);
+          meadowAudio.playStarChime();
+          showToast(item.interactText || `${item.emoji} Playing with ${item.name}!`);
+        }
+        return;
+      }
+
+      if (isMilestoneLocked || pawPoints < item.price) return;
       pawPoints -= item.price;
 
-      if (chosenCat) {
+      if (item.isPondFood) {
+        fishFoodCount += 1;
+        await persistAll();
+        updateHudStats();
+        meadowAudio.playStarChime();
+        showToast(`🫧 Bought Sparkling Pond Fish Food! Click the Fish Pond to feed the fish! (Own ${fishFoodCount})`);
+      } else if (item.isStructure) {
+        unlockedStructures.push(item.id);
+        await persistAll();
+        updateHudStats();
+        const mesh = playStructures.addNew(item.id);
+        dialogStore.close();
+        meadowAudio.playCelebrationGlissando();
+        if (mesh) {
+          spawnArrivalSparkles(mesh.position.x, mesh.position.y, mesh.position.z);
+          focusOverride = {
+            target: new THREE.Vector3(mesh.position.x, mesh.position.y + 1.1, mesh.position.z),
+            timer: 3.6,
+          };
+        }
+        showToast(`✨ ${item.emoji} ${item.name} is now in Isla's Cat Clearing! Click it to play!`);
+        return;
+      } else if (chosenCat) {
         await giveItemToCat(item.id, chosenCat.id, -1);
       } else {
         presentBag.push(item.id);
@@ -1385,15 +1516,248 @@ storeTabsEl.querySelectorAll("[data-store-tab]").forEach((btn) => {
 
 storeSelectEl.addEventListener("change", renderStoreDialog);
 
-function openStoreDialog(preferredCatId = null) {
+function openStoreDialog(preferredCatId = null, initialTab = null) {
   unlockAudioOnce();
   walkTarget = null;
+  if (initialTab) activeStoreTab = initialTab;
   populateStoreRecipientSelect(preferredCatId);
   renderStoreDialog();
   if (!dialogStore.open) dialogStore.showModal();
 }
 
 document.getElementById("btn-open-store").addEventListener("click", () => openStoreDialog());
+
+// =========================================================================
+// DIALOG 7: MEADOW FISH POND (FEED FISH & ADD SPECIAL FISH EVERY 10 BOOKS!)
+// =========================================================================
+const specialFishForm = document.getElementById("special-fish-form");
+const inputSpecialFishName = document.getElementById("input-special-fish-name");
+
+function renderPondDialog() {
+  document.getElementById("pond-food-count").textContent = `🫧 ${fishFoodCount}`;
+  const feedBtn = document.getElementById("btn-feed-pond");
+  feedBtn.disabled = fishFoodCount <= 0;
+  feedBtn.textContent =
+    fishFoodCount > 0 ? `🫧 Sprinkle Fish Food! (${fishFoodCount} left)` : "🫧 Out of Fish Food";
+
+  const earnedSlots = Math.floor(cats.length / 10);
+  const unclaimed = earnedSlots > specialFish.length;
+  const nextTier = getSpecialFishTier(specialFish.length);
+
+  const titleEl = document.getElementById("pond-milestone-title");
+  const progEl = document.getElementById("pond-milestone-progress");
+  const descEl = document.getElementById("pond-milestone-desc");
+  const fillEl = document.getElementById("pond-progress-fill");
+
+  if (unclaimed) {
+    titleEl.textContent = `🎉 READY! Unlock ${nextTier.emoji} ${nextTier.species}!`;
+    progEl.textContent = `${cats.length} / ${nextTier.booksRequired} books ✓`;
+    descEl.textContent = `${nextTier.description} Name your special fish below to release it into the pond!`;
+    fillEl.style.width = "100%";
+    specialFishForm.classList.remove("hidden");
+  } else {
+    const booksIntoCycle = cats.length - specialFish.length * 10;
+    const needed = nextTier.booksRequired;
+    titleEl.textContent = `${nextTier.emoji} Next Special Fish: ${nextTier.species}`;
+    progEl.textContent = `${cats.length} / ${needed} books`;
+    descEl.textContent = `${nextTier.description} Read ${Math.max(0, needed - cats.length)} more books to add it to your pond!`;
+    const pct = Math.min(100, Math.round((Math.max(0, booksIntoCycle) / 10) * 100));
+    fillEl.style.width = `${Math.max(5, pct)}%`;
+    specialFishForm.classList.add("hidden");
+  }
+
+  const listEl = document.getElementById("pond-fish-list");
+  listEl.replaceChildren();
+
+  const starterFish = [
+    { name: "Tangerine", species: "Meadow Goldfish", emoji: "🐠", special: false },
+    { name: "Coral", species: "Sunbeam Minnow", emoji: "🐟", special: false },
+    { name: "Honeyfin", species: "Clover Koi", emoji: "🐠", special: false },
+    { name: "Pebblefin", species: "Lakeside Shiner", emoji: "🐟", special: false },
+    { name: "Blossom", species: "Lotus Goldfish", emoji: "🐠", special: false },
+  ];
+
+  for (const sf of specialFish) {
+    const t = getSpecialFishTier((sf.tier || 1) - 1);
+    const card = document.createElement("div");
+    card.className = "pond-fish-card special";
+    const icon = document.createElement("span");
+    icon.className = "pond-fish-icon";
+    icon.textContent = t.emoji;
+    const textWrap = document.createElement("div");
+    const nm = document.createElement("strong");
+    nm.textContent = sf.name;
+    const sp = document.createElement("span");
+    sp.textContent = `${t.species} (${t.booksRequired}-Book Reward)`;
+    textWrap.append(nm, sp);
+    card.append(icon, textWrap);
+    listEl.appendChild(card);
+  }
+
+  for (const f of starterFish) {
+    const card = document.createElement("div");
+    card.className = "pond-fish-card";
+    const icon = document.createElement("span");
+    icon.className = "pond-fish-icon";
+    icon.textContent = f.emoji;
+    const textWrap = document.createElement("div");
+    const nm = document.createElement("strong");
+    nm.textContent = f.name;
+    const sp = document.createElement("span");
+    sp.textContent = f.species;
+    textWrap.append(nm, sp);
+    card.append(icon, textWrap);
+    listEl.appendChild(card);
+  }
+}
+
+function openPondDialog() {
+  unlockAudioOnce();
+  walkTarget = null;
+  renderPondDialog();
+  if (!dialogPond.open) dialogPond.showModal();
+}
+
+document.getElementById("btn-feed-pond").addEventListener("click", async () => {
+  if (fishFoodCount <= 0) return;
+  fishFoodCount -= 1;
+  await persistAll();
+  pond.dropFishFood();
+  dialogPond.close();
+  meadowAudio.playStarChime();
+  spawnTreatBurst(POND_CENTER.x, 0.3, POND_CENTER.z, "🐟");
+  focusOverride = { target: new THREE.Vector3(POND_CENTER.x, 0.5, POND_CENTER.z), timer: 3.2 };
+  showToast("🫧 Splash! All the fish swim up and leap for the Sparkling Fish Food!");
+});
+
+document.getElementById("btn-pond-buy-food").addEventListener("click", () => {
+  dialogPond.close();
+  openStoreDialog(null, "food");
+});
+
+specialFishForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const earnedSlots = Math.floor(cats.length / 10);
+  if (earnedSlots <= specialFish.length) return;
+
+  const tierCfg = getSpecialFishTier(specialFish.length);
+  const name = inputSpecialFishName.value.trim() || tierCfg.species.split(" ")[0];
+  const record = {
+    id: `fish_${Date.now()}`,
+    name,
+    tier: tierCfg.tier,
+    species: tierCfg.species,
+    createdAt: new Date().toISOString(),
+  };
+  specialFish.push(record);
+  await persistAll();
+  pond.syncSpecialFish(specialFish);
+  inputSpecialFishName.value = "";
+  dialogPond.close();
+
+  meadowAudio.playCelebrationGlissando();
+  spawnArrivalSparkles(POND_CENTER.x, 0.4, POND_CENTER.z);
+  focusOverride = { target: new THREE.Vector3(POND_CENTER.x, 0.5, POND_CENTER.z), timer: 3.5 };
+  showToast(`${tierCfg.emoji} ${name} the ${tierCfg.species} splashed into Isla's Meadow Fish Pond!`);
+});
+
+// =========================================================================
+// DIALOG 8: AUNTIE JUNIPER — FOCUS SUPERPOWER & READING WISDOM BY THE POND
+// =========================================================================
+const auntieTabsEl = document.getElementById("auntie-focus-tabs");
+const auntieCardEl = document.getElementById("auntie-focus-card");
+document.getElementById("auntie-greeting-text").textContent = `"${AUNTIE_CAT_INTRO.greeting}"`;
+document.getElementById("auntie-promise-text").textContent = AUNTIE_CAT_INTRO.promise;
+
+function renderAuntieFocusCard(index) {
+  const card = FOCUS_SUPERPOWER_CARDS[index];
+  auntieTabsEl.querySelectorAll(".wisdom-tab").forEach((tab, i) => {
+    const active = i === index;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+  });
+
+  auntieCardEl.replaceChildren();
+
+  const statPill = document.createElement("div");
+  statPill.className = "wisdom-stat-pill";
+  statPill.textContent = `${card.icon} ${card.stat}`;
+  auntieCardEl.appendChild(statPill);
+
+  const heading = document.createElement("h3");
+  heading.textContent = card.headline;
+  auntieCardEl.appendChild(heading);
+
+  const body = document.createElement("p");
+  body.textContent = card.body;
+  auntieCardEl.appendChild(body);
+
+  if (card.chart) {
+    const chartWrap = document.createElement("div");
+    chartWrap.className = "data-chart";
+    for (const row of card.chart) {
+      const r = document.createElement("div");
+      r.className = "chart-row";
+      const lbl = document.createElement("span");
+      lbl.className = "chart-label";
+      lbl.textContent = row.label;
+      const track = document.createElement("div");
+      track.className = "chart-track";
+      const bar = document.createElement("div");
+      bar.className = row.highlight ? "chart-bar highlight" : "chart-bar";
+      bar.style.width = `${Math.max(16, row.pct)}%`;
+      bar.textContent = row.value;
+      track.appendChild(bar);
+      r.append(lbl, track);
+      chartWrap.appendChild(r);
+    }
+    auntieCardEl.appendChild(chartWrap);
+  }
+
+  if (card.highlights) {
+    const ul = document.createElement("ul");
+    ul.className = "wisdom-list";
+    for (const item of card.highlights) {
+      const li = document.createElement("li");
+      li.textContent = item;
+      ul.appendChild(li);
+    }
+    auntieCardEl.appendChild(ul);
+  }
+
+  const src = document.createElement("p");
+  src.className = "wisdom-source";
+  src.textContent = `Focus Science Note: ${card.source}`;
+  auntieCardEl.appendChild(src);
+}
+
+FOCUS_SUPERPOWER_CARDS.forEach((card, idx) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "wisdom-tab";
+  btn.setAttribute("role", "tab");
+  btn.textContent = `${card.icon} ${card.badge}`;
+  btn.addEventListener("click", () => renderAuntieFocusCard(idx));
+  auntieTabsEl.appendChild(btn);
+});
+renderAuntieFocusCard(0);
+
+function openAuntieDialog() {
+  unlockAudioOnce();
+  walkTarget = null;
+  meadowAudio.playStarChime();
+  if (!dialogAuntie.open) dialogAuntie.showModal();
+}
+
+document.getElementById("btn-proximity-auntie").addEventListener("click", openAuntieDialog);
+document.getElementById("btn-auntie-open-pond").addEventListener("click", () => {
+  dialogAuntie.close();
+  openPondDialog();
+});
+document.getElementById("btn-auntie-log-book").addEventListener("click", () => {
+  dialogAuntie.close();
+  openBookDialog();
+});
 
 // Music mute toggle
 btnToggleMusic.addEventListener("click", () => {
@@ -1425,8 +1789,13 @@ function getInteractiveTargets() {
   const targets = [
     mommaCat.userData.hitBox,
     mommaCat.userData.nameTag,
+    auntieCat.userData.hitBox,
+    auntieCat.userData.nameTag,
     meadow.catStore.userData.hitBox,
     meadow.catStore.userData.nameTag,
+    pond.hitBox,
+    pond.nameTag,
+    ...playStructures.getHitboxes(),
     ...constellations.clickTargets,
   ];
   for (const m of catMeshes.values()) {
@@ -1491,8 +1860,26 @@ window.addEventListener("pointerup", (e) => {
       openMommaDialog();
       return;
     }
+    if (hitData.isAuntieCat) {
+      openAuntieDialog();
+      return;
+    }
     if (hitData.isCatStore) {
       openStoreDialog();
+      return;
+    }
+    if (hitData.isFishPond) {
+      openPondDialog();
+      return;
+    }
+    if (hitData.structureId) {
+      const m = playStructures.interact(hitData.structureId);
+      const item = getStoreItem(hitData.structureId);
+      if (m) {
+        spawnArrivalSparkles(m.position.x, m.position.y + 0.5, m.position.z);
+        meadowAudio.playStarChime();
+        showToast(item?.interactText || "✨ Play time in Isla's Clearing!");
+      }
       return;
     }
     if (hitData.catId) {
@@ -1501,18 +1888,23 @@ window.addEventListener("pointerup", (e) => {
     }
   }
 
-  // 2) Otherwise check meadow ground -> smooth click-to-walk!
+  // 2) Otherwise check meadow ground -> smooth click-to-walk (including out to the lakeside pond!)
   const groundHits = raycaster.intersectObject(meadow.ground, false);
   if (groundHits.length > 0) {
     const pt = groundHits[0].point;
-    const r = Math.hypot(pt.x, pt.z);
-    const maxR = 20;
-    const clampedX = r > maxR ? (pt.x / r) * maxR : pt.x;
-    const clampedZ = r > maxR ? (pt.z / r) * maxR : pt.z;
+    const clampedX = THREE.MathUtils.clamp(pt.x, -25.5, 20.5);
+    const clampedZ = THREE.MathUtils.clamp(pt.z, -20.5, 20.5);
 
     if (Math.hypot(clampedX, clampedZ) < 3.6) {
       const a = Math.atan2(clampedZ, clampedX);
       walkTarget = new THREE.Vector3(Math.cos(a) * 3.8, 0, Math.sin(a) * 3.8);
+    } else if (Math.hypot(clampedX - POND_CENTER.x, clampedZ - POND_CENTER.z) < POND_RADIUS + 0.5) {
+      const pa = Math.atan2(clampedZ - POND_CENTER.z, clampedX - POND_CENTER.x);
+      walkTarget = new THREE.Vector3(
+        POND_CENTER.x + Math.cos(pa) * (POND_RADIUS + 0.75),
+        0,
+        POND_CENTER.z + Math.sin(pa) * (POND_RADIUS + 0.75)
+      );
     } else {
       walkTarget = new THREE.Vector3(clampedX, 0, clampedZ);
     }
@@ -1543,6 +1935,8 @@ window.addEventListener("keydown", (e) => {
     focusOverride = null;
   } else if (key === "e" && isNearMomma) {
     openMommaDialog();
+  } else if (key === "e" && isNearAuntie) {
+    openAuntieDialog();
   }
 });
 
@@ -1625,16 +2019,23 @@ function updateIslaMovement(delta) {
     }
   }
 
-  // Keep Isla inside walkable clearing & outside Momma Cat's dais
+  // Keep Isla inside walkable clearing & outer lakeside pond terrace, outside Momma Cat's dais & pond water
   const distFromCenter = Math.hypot(isla.position.x, isla.position.z);
+  const distFromPond = Math.hypot(isla.position.x - POND_CENTER.x, isla.position.z - POND_CENTER.z);
   if (distFromCenter < 3.45) {
     const a = Math.atan2(isla.position.z, isla.position.x);
     isla.position.x = Math.cos(a) * 3.45;
     isla.position.z = Math.sin(a) * 3.45;
-  } else if (distFromCenter > 21) {
+  } else if (distFromCenter > 21 && distFromPond > 9.2) {
     const a = Math.atan2(isla.position.z, isla.position.x);
     isla.position.x = Math.cos(a) * 21;
     isla.position.z = Math.sin(a) * 21;
+  }
+
+  if (distFromPond < POND_RADIUS + 0.5) {
+    const pa = Math.atan2(isla.position.z - POND_CENTER.z, isla.position.x - POND_CENTER.x);
+    isla.position.x = POND_CENTER.x + Math.cos(pa) * (POND_RADIUS + 0.5);
+    isla.position.z = POND_CENTER.z + Math.sin(pa) * (POND_RADIUS + 0.5);
   }
 
   isla.position.y = getGroundHeight(isla.position.x, isla.position.z);
@@ -1776,13 +2177,45 @@ function animate() {
     if (distToMomma > 6.3) hasAutoGreetedThisApproach = false;
   }
 
-  // Animate Momma Cat, Book Cats, and Sky Cat Constellations
+  // Check proximity to Auntie Juniper by the lakeside Fish Pond!
+  const distToAuntie = Math.hypot(
+    isla.position.x - auntieCat.position.x,
+    isla.position.z - auntieCat.position.z
+  );
+  if (distToAuntie < 4.5) {
+    isNearAuntie = true;
+    auntieProximityPrompt.classList.toggle("hidden", anyDialogOpen() || isNearMomma);
+    if (distToAuntie < 3.6 && !hasAutoGreetedAuntie && !anyDialogOpen()) {
+      hasAutoGreetedAuntie = true;
+      openAuntieDialog();
+    }
+  } else {
+    isNearAuntie = false;
+    auntieProximityPrompt.classList.add("hidden");
+    if (distToAuntie > 5.8) hasAutoGreetedAuntie = false;
+  }
+
+  // Animate Momma Cat, Auntie Juniper, Fish Pond, Play Structures, Book Cats, and Sky Cat Constellations
   if (celebrationBoost > 0) celebrationBoost = Math.max(0, celebrationBoost - delta * 0.35);
   animateMommaCat(mommaCat, elapsed, delta, isla.position, celebrationBoost);
+  animateAuntieCat(auntieCat, elapsed, delta, isla.position);
+  animateFishPond(pond, elapsed, delta);
+  playStructures.animate(elapsed, delta);
   animateCatConstellations(constellations, elapsed, delta, starBrightness);
 
+  const catPondCallbacks = {
+    onRipple: (rx, rz) => pond.spawnRipple(rx, rz),
+    onCatchFish: (catMesh) => {
+      const rx = (catMesh.position.x - POND_CENTER.x) * 0.72;
+      const rz = (catMesh.position.z - POND_CENTER.z) * 0.72;
+      pond.spawnRipple(rx, rz, "#fff0a8");
+      spawnTreatBurst(catMesh.position.x, catMesh.position.y + 0.3, catMesh.position.z, "🐟");
+      meadowAudio.playGentleMeow(0.2);
+    },
+  };
+
   for (const catMesh of catMeshes.values()) {
-    animateBookCat(catMesh, elapsed, delta, isla.position, getGroundHeight);
+    animateBookCat(catMesh, elapsed, delta, isla.position, getGroundHeight, catPondCallbacks);
   }
 
   // Meadow life
@@ -1906,6 +2339,11 @@ async function init() {
   cats = saved.cats;
   pawPoints = saved.points;
   presentBag = saved.bag;
+  fishFoodCount = saved.fishFood || 0;
+  specialFish = saved.specialFish || [];
+  unlockedStructures = saved.structures || [];
+  pond.syncSpecialFish(specialFish);
+  playStructures.sync(unlockedStructures);
   syncAllCatsToScene();
   animate();
 }

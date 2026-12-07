@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { COAT_STYLES, EYE_COLORS } from "./readingData.js";
+import { POND_CENTER, POND_RADIUS } from "./pond.js";
 
 function createNoteSprite(symbol = "♪", color = "#ffe47a") {
   const canvas = document.createElement("canvas");
@@ -544,6 +545,261 @@ export function animateMommaCat(mommaCat, elapsed, delta, islaPos, celebrationBo
 }
 
 // =========================================================================
+// AUNTIE JUNIPER — WISE LAKESIDE CAT TEACHING ISLA THAT FOCUS IS A SUPERPOWER!
+// =========================================================================
+export function createAuntieCat() {
+  const root = new THREE.Group();
+  // Nestled right beside the wooden dock of the larger lakeside pond outside the meadow!
+  root.position.set(POND_CENTER.x + POND_RADIUS + 0.72, 0.02, POND_CENTER.z + 1.55);
+  root.rotation.y = 1.18; // Facing warmly toward the meadow footpath & Isla
+
+  const creamMat = new THREE.MeshStandardMaterial({ color: "#f6efe2", roughness: 0.86 });
+  const cinnamonMat = new THREE.MeshStandardMaterial({ color: "#c97a49", roughness: 0.86 });
+  const charcoalMat = new THREE.MeshStandardMaterial({ color: "#4a444a", roughness: 0.88 });
+  const kerchiefMat = new THREE.MeshStandardMaterial({ color: "#3d8568", roughness: 0.82 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: "#f0c85b", roughness: 0.45, metalness: 0.3 });
+  const eyeTealMat = new THREE.MeshStandardMaterial({
+    color: "#36b8a2",
+    emissive: "#1b6e60",
+    emissiveIntensity: 0.24,
+    roughness: 0.22,
+  });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: "#191518", roughness: 0.2 });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+  const earPinkMat = new THREE.MeshStandardMaterial({ color: "#eba8b4", roughness: 0.78 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: "#db8791", roughness: 0.65 });
+
+  // Cozy sage & cream woven lakeside pillow
+  const pillow = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.88, 0.94, 0.2, 22),
+    new THREE.MeshStandardMaterial({ color: "#528c74", roughness: 0.9 })
+  );
+  pillow.position.y = 0.1;
+  pillow.receiveShadow = true;
+  pillow.castShadow = true;
+  root.add(pillow);
+
+  const pillowTrim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.035, 8, 28), goldTrimMat);
+  pillowTrim.rotation.x = Math.PI / 2;
+  pillowTrim.position.y = 0.2;
+  root.add(pillowTrim);
+
+  const catGroup = new THREE.Group();
+  catGroup.position.set(0, 0.2, 0);
+  root.add(catGroup);
+
+  // Seated calico-cinnamon auntie cat body
+  const lowerBody = new THREE.Mesh(new THREE.SphereGeometry(0.49, 18, 14), creamMat);
+  lowerBody.scale.set(1.0, 1.06, 1.04);
+  lowerBody.position.set(0, 0.44, 0);
+  lowerBody.castShadow = true;
+  catGroup.add(lowerBody);
+
+  // Calico shoulder & back patches
+  const patch1 = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), cinnamonMat);
+  patch1.position.set(0.18, 0.52, -0.14);
+  const patch2 = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), charcoalMat);
+  patch2.position.set(-0.2, 0.45, -0.12);
+  catGroup.add(patch1, patch2);
+
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12), creamMat);
+  chest.position.set(0, 0.88, 0.08);
+  chest.castShadow = true;
+  catGroup.add(chest);
+
+  // Adventurous sage kerchief / bandana around her neck!
+  const collarBand = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 8, 20), kerchiefMat);
+  collarBand.rotation.x = Math.PI / 2;
+  collarBand.position.set(0, 1.04, 0.08);
+  catGroup.add(collarBand);
+
+  const kerchiefTriangle = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 4), kerchiefMat);
+  kerchiefTriangle.rotation.x = Math.PI;
+  kerchiefTriangle.rotation.y = Math.PI / 4;
+  kerchiefTriangle.position.set(0, 0.86, 0.34);
+  catGroup.add(kerchiefTriangle);
+
+  // Front paws resting calmly together
+  for (const sx of [-0.15, 0.15]) {
+    const paw = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.32, 6, 8), creamMat);
+    paw.position.set(sx, 0.25, 0.34);
+    paw.rotation.x = 0.14;
+    paw.castShadow = true;
+    catGroup.add(paw);
+  }
+
+  // Wise, warm Auntie Head
+  const head = new THREE.Group();
+  head.position.set(0, 1.28, 0.12);
+
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 14), creamMat);
+  skull.scale.set(1.06, 0.96, 0.98);
+  skull.castShadow = true;
+  head.add(skull);
+
+  // Cinnamon calico ear patch on head
+  const earPatch = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), cinnamonMat);
+  earPatch.position.set(0.14, 0.15, 0.02);
+  head.add(earPatch);
+
+  // Ears
+  const outerEarGeo = new THREE.ConeGeometry(0.13, 0.25, 4);
+  const innerEarGeo = new THREE.ConeGeometry(0.075, 0.16, 4);
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(side * 0.2, 0.27, -0.01);
+    ear.rotation.z = -side * 0.26;
+    ear.rotation.y = side * 0.2;
+    const outer = new THREE.Mesh(outerEarGeo, side === 1 ? cinnamonMat : charcoalMat);
+    outer.castShadow = true;
+    const inner = new THREE.Mesh(innerEarGeo, earPinkMat);
+    inner.position.set(0, -0.02, 0.042);
+    ear.add(outer, inner);
+    head.add(ear);
+  }
+
+  // Cute lakeside explorer sunhat tilted jauntily on Auntie Juniper's head!
+  const hat = new THREE.Group();
+  hat.position.set(-0.04, 0.29, -0.02);
+  hat.rotation.z = 0.12;
+  const strawMat = new THREE.MeshStandardMaterial({ color: "#e5c583", roughness: 0.85 });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.035, 18), strawMat);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.18, 14), strawMat);
+  crown.position.y = 0.1;
+  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.025, 8, 18), kerchiefMat);
+  ribbon.rotation.x = Math.PI / 2;
+  ribbon.position.y = 0.04;
+  const lotusAccent = new THREE.Mesh(
+    new THREE.SphereGeometry(0.065, 8, 8),
+    new THREE.MeshStandardMaterial({ color: "#ff9ec4", roughness: 0.65 })
+  );
+  lotusAccent.position.set(0.19, 0.09, 0.08);
+  hat.add(brim, crown, ribbon, lotusAccent);
+  head.add(hat);
+
+  // Expressive emerald-teal eyes
+  const eyes = [];
+  for (const side of [-1, 1]) {
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(side * 0.125, 0.025, 0.285);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), eyeTealMat);
+    iris.scale.set(1, 1, 0.58);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), pupilMat);
+    pupil.scale.set(0.66, 1.0, 0.5);
+    pupil.position.z = 0.026;
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), catchlightMat);
+    shine.position.set(0.018, 0.02, 0.038);
+    eyeGroup.add(iris, pupil, shine);
+    head.add(eyeGroup);
+    eyes.push(eyeGroup);
+  }
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), noseMat);
+  nose.scale.set(1.25, 0.85, 0.9);
+  nose.position.set(0, -0.05, 0.32);
+  head.add(nose);
+
+  for (const side of [-1, 1]) {
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.074, 8, 8), creamMat);
+    cheek.position.set(side * 0.068, -0.09, 0.285);
+    head.add(cheek);
+  }
+  buildWhiskers(head, -0.075, 0.29, 0.145);
+  catGroup.add(head);
+
+  // Curled calico tail
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0.18, 0.18, -0.32);
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.42, 0.06, -0.1),
+    new THREE.Vector3(0.56, 0.2, 0.26),
+    new THREE.Vector3(0.38, 0.3, 0.52),
+  ]);
+  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 18, 0.08, 10, false), cinnamonMat);
+  tailMesh.castShadow = true;
+  tailPivot.add(tailMesh);
+  catGroup.add(tailPivot);
+
+  // Little bamboo fishing rod resting peacefully beside her cushion toward the pond!
+  const bambooMat = new THREE.MeshStandardMaterial({ color: "#b59a4a", roughness: 0.78 });
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.035, 2.2, 8), bambooMat);
+  rod.position.set(-0.75, 0.95, -0.35);
+  rod.rotation.z = 0.65;
+  rod.rotation.x = -0.35;
+  rod.castShadow = true;
+  root.add(rod);
+
+  // Soft glowing lakeside aura ring
+  const auraRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.02, 1.15, 32),
+    new THREE.MeshBasicMaterial({
+      color: "#8ff2dc",
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+    })
+  );
+  auraRing.rotation.x = -Math.PI / 2;
+  auraRing.position.y = 0.03;
+  root.add(auraRing);
+
+  // Floating nameplate above Auntie Juniper
+  const nameTag = createNameTagSprite("Auntie Juniper", "Focus Is a Superpower!");
+  nameTag.position.set(0, 2.22, 0);
+  nameTag.userData = { isAuntieCat: true };
+  root.add(nameTag);
+
+  // Generous clickable collider
+  const hitBox = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.05, 1.05, 2.0, 14),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitBox.position.set(0, 1.0, 0);
+  hitBox.userData = { isAuntieCat: true };
+  root.add(hitBox);
+
+  root.userData = {
+    isAuntieCat: true,
+    hitBox,
+    nameTag,
+    head,
+    tailPivot,
+    eyes,
+    auraRing,
+    blinkTimer: 2.8,
+  };
+  return root;
+}
+
+export function animateAuntieCat(auntieCat, elapsed, delta, islaPos) {
+  const u = auntieCat.userData;
+
+  const distToIsla = Math.hypot(islaPos.x - auntieCat.position.x, islaPos.z - auntieCat.position.z);
+  let targetYaw = Math.sin(elapsed * 0.65) * 0.16;
+  if (distToIsla < 8.5) {
+    const worldAngle = Math.atan2(islaPos.x - auntieCat.position.x, islaPos.z - auntieCat.position.z);
+    let rel = worldAngle - auntieCat.rotation.y;
+    while (rel > Math.PI) rel -= Math.PI * 2;
+    while (rel < -Math.PI) rel += Math.PI * 2;
+    targetYaw = THREE.MathUtils.clamp(rel, -0.85, 0.85);
+  }
+  u.head.rotation.y = THREE.MathUtils.lerp(u.head.rotation.y, targetYaw, Math.min(1, delta * 3.5));
+  u.head.rotation.z = Math.sin(elapsed * 0.9) * 0.045;
+  u.tailPivot.rotation.y = Math.sin(elapsed * 1.25) * 0.14;
+
+  u.blinkTimer -= delta;
+  if (u.blinkTimer <= 0) u.blinkTimer = 3.0 + Math.random() * 3.0;
+  const eyeScaleY = u.blinkTimer < 0.14 ? 0.12 : 1.0;
+  for (const e of u.eyes) {
+    e.scale.y = THREE.MathUtils.lerp(e.scale.y, eyeScaleY, Math.min(1, delta * 24));
+  }
+
+  u.auraRing.material.opacity = 0.24 + Math.sin(elapsed * 2.0) * 0.12 + (distToIsla < 5.0 ? 0.24 : 0);
+}
+
+// =========================================================================
 // PROCEDURAL 3D MEADOW CATS (ONE CREATED FOR EVERY BOOK ISLA READS!)
 // =========================================================================
 function resolveCatSlots(catRecord) {
@@ -988,7 +1244,7 @@ export function updateNameTag(catMesh, name, bookTitle) {
   u.nameTag = tag;
 }
 
-export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight) {
+export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight, pondCallbacks = null) {
   const u = catMesh.userData;
 
   // Smooth arrival pop-in spring
@@ -1000,38 +1256,57 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
     u.bodyGroup.scale.setScalar(baseScale * overshoot);
   }
 
-  // Autonomous cozy wander around its home spot
+  // Autonomous cozy wander + occasional trips to the Fish Pond to drink or catch fish!
   u.stateTimer -= delta;
   if (u.stateTimer <= 0) {
     if (u.state === "idle") {
-      // Pick a nearby patch of grass within 2.2 units of home
-      const a = Math.random() * Math.PI * 2;
-      const dist = 0.8 + Math.random() * 1.6;
-      const nx = u.homeX + Math.cos(a) * dist;
-      const nz = u.homeZ + Math.sin(a) * dist;
-      // Keep away from Momma Cat's central dais
-      if (Math.hypot(nx, nz) > 4.6) {
-        u.targetX = nx;
-        u.targetZ = nz;
-        u.state = "walk";
-        u.stateTimer = 4.0;
+      // ~28% chance to stroll over to the Meadow Fish Pond for a drink or to playfully fish!
+      if (Math.random() < 0.28) {
+        const pondAngle = (Math.random() - 0.5) * Math.PI * 1.45;
+        u.targetX = POND_CENTER.x + Math.cos(pondAngle) * (POND_RADIUS + 0.52);
+        u.targetZ = POND_CENTER.z + Math.sin(pondAngle) * (POND_RADIUS + 0.52);
+        u.state = "walkToPond";
+        u.stateTimer = 14.0;
+        u.pondAction = Math.random() < 0.52 ? "drink" : "fish";
+        u.didCatchFish = false;
       } else {
-        u.stateTimer = 3.0;
+        // Pick a nearby patch of grass around home
+        const a = Math.random() * Math.PI * 2;
+        const dist = 0.8 + Math.random() * 1.8;
+        const nx = u.homeX + Math.cos(a) * dist;
+        const nz = u.homeZ + Math.sin(a) * dist;
+        const clearOfDais = Math.hypot(nx, nz) > 4.6;
+        const clearOfPond = Math.hypot(nx - POND_CENTER.x, nz - POND_CENTER.z) > POND_RADIUS + 0.65;
+        if (clearOfDais && clearOfPond) {
+          u.targetX = nx;
+          u.targetZ = nz;
+          u.state = "walk";
+          u.stateTimer = 4.5;
+        } else {
+          u.stateTimer = 3.0;
+        }
       }
+    } else if (u.state === "drink" || u.state === "fish") {
+      // Head peacefully back toward home patch in the meadow
+      u.targetX = u.homeX;
+      u.targetZ = u.homeZ;
+      u.state = "walk";
+      u.stateTimer = 12.0;
     } else {
       u.state = "idle";
-      u.stateTimer = 3.5 + Math.random() * 5.5;
+      u.stateTimer = 3.5 + Math.random() * 5.0;
     }
   }
 
   let isMoving = false;
-  if (u.state === "walk") {
+  if (u.state === "walk" || u.state === "walkToPond") {
     const dx = u.targetX - catMesh.position.x;
     const dz = u.targetZ - catMesh.position.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 0.14) {
+    if (dist > 0.18) {
       isMoving = true;
-      const step = Math.min(dist, delta * 0.95);
+      const moveSpeed = u.state === "walkToPond" ? 1.35 : 0.95;
+      const step = Math.min(dist, delta * moveSpeed);
       catMesh.position.x += (dx / dist) * step;
       catMesh.position.z += (dz / dist) * step;
       const targetAngle = Math.atan2(dx, dz);
@@ -1039,9 +1314,39 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       catMesh.rotation.y += diff * Math.min(1, delta * 4.5);
+    } else if (u.state === "walkToPond") {
+      u.state = u.pondAction || "drink";
+      u.stateTimer = u.state === "drink" ? 4.8 : 4.2;
+      u.rippleCooldown = 0.2;
     } else {
       u.state = "idle";
       u.stateTimer = 3.5 + Math.random() * 5;
+    }
+  }
+
+  // Face inward toward the pond water when drinking or fishing
+  if (u.state === "drink" || u.state === "fish") {
+    const angleToWater = Math.atan2(POND_CENTER.x - catMesh.position.x, POND_CENTER.z - catMesh.position.z);
+    let diff = angleToWater - catMesh.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    catMesh.rotation.y += diff * Math.min(1, delta * 6);
+
+    u.rippleCooldown = (u.rippleCooldown || 0) - delta;
+    if (u.rippleCooldown <= 0 && pondCallbacks?.onRipple) {
+      u.rippleCooldown = u.state === "drink" ? 0.95 : 0.7;
+      const rx = (catMesh.position.x - POND_CENTER.x) * 0.76;
+      const rz = (catMesh.position.z - POND_CENTER.z) * 0.76;
+      pondCallbacks.onRipple(rx, rz);
+    }
+
+    // Playful fish-catch splash halfway through the fishing moment!
+    if (u.state === "fish" && !u.didCatchFish && u.stateTimer < 2.0) {
+      u.didCatchFish = true;
+      u.happyHop = 0.85;
+      if (pondCallbacks?.onCatchFish) {
+        pondCallbacks.onCatchFish(catMesh);
+      }
     }
   }
 
@@ -1054,7 +1359,7 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
   const gy = getGroundHeight(catMesh.position.x, catMesh.position.z);
   catMesh.position.y = gy + hopY;
 
-  // Leg gait animation
+  // Leg gait, drinking lean, or playful fishing paw-bat!
   if (isMoving) {
     u.walkCycle += delta * 9.0;
     const swing = Math.sin(u.walkCycle) * 0.42;
@@ -1063,21 +1368,36 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
     u.legs[1].rotation.x = -swing;
     u.legs[2].rotation.x = -swing;
     u.bodyGroup.position.y = Math.abs(Math.sin(u.walkCycle)) * 0.04;
+    u.head.rotation.x = THREE.MathUtils.lerp(u.head.rotation.x, 0, Math.min(1, delta * 8));
+  } else if (u.state === "drink") {
+    for (const l of u.legs) l.rotation.x = THREE.MathUtils.lerp(l.rotation.x, 0, Math.min(1, delta * 8));
+    u.bodyGroup.position.y = THREE.MathUtils.lerp(u.bodyGroup.position.y, -0.07, Math.min(1, delta * 6));
+    u.head.rotation.x = 0.48 + Math.sin(elapsed * 8.5 + u.swaySeed) * 0.14;
+  } else if (u.state === "fish") {
+    u.legs[0].rotation.x = THREE.MathUtils.lerp(u.legs[0].rotation.x, 0, Math.min(1, delta * 8));
+    u.legs[2].rotation.x = THREE.MathUtils.lerp(u.legs[2].rotation.x, 0, Math.min(1, delta * 8));
+    u.legs[3].rotation.x = THREE.MathUtils.lerp(u.legs[3].rotation.x, 0, Math.min(1, delta * 8));
+    // Playful right front paw batting at the water!
+    u.legs[1].rotation.x = -0.85 + Math.sin(elapsed * 10 + u.swaySeed) * 0.45;
+    u.bodyGroup.position.y = THREE.MathUtils.lerp(u.bodyGroup.position.y, -0.05, Math.min(1, delta * 6));
+    u.head.rotation.x = THREE.MathUtils.lerp(u.head.rotation.x, 0.25, Math.min(1, delta * 6));
   } else {
     for (const l of u.legs) {
       l.rotation.x = THREE.MathUtils.lerp(l.rotation.x, 0, Math.min(1, delta * 8));
     }
-    // Gentle breathing
     u.bodyGroup.position.y = Math.sin(elapsed * 2.2 + u.swaySeed) * 0.014;
+    u.head.rotation.x = THREE.MathUtils.lerp(u.head.rotation.x, 0, Math.min(1, delta * 6));
   }
 
   // Swishing tail
-  u.tailPivot.rotation.z = Math.sin(elapsed * (isMoving ? 5.2 : 2.3) + u.swaySeed) * 0.26;
+  u.tailPivot.rotation.z = Math.sin(elapsed * (isMoving || u.state === "fish" ? 5.6 : 2.3) + u.swaySeed) * 0.26;
 
-  // Look curiously at Isla when she walks close
+  // Look curiously at Isla when she walks close (unless drinking/fishing)
   const distToIsla = Math.hypot(islaPos.x - catMesh.position.x, islaPos.z - catMesh.position.z);
   let headYaw = Math.sin(elapsed * 0.9 + u.swaySeed) * 0.2;
-  if (distToIsla < 5.5) {
+  if (u.state === "drink" || u.state === "fish") {
+    headYaw = 0;
+  } else if (distToIsla < 5.5) {
     const worldAngle = Math.atan2(islaPos.x - catMesh.position.x, islaPos.z - catMesh.position.z);
     let rel = worldAngle - catMesh.rotation.y;
     while (rel > Math.PI) rel -= Math.PI * 2;
@@ -1094,7 +1414,6 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
     e.scale.y = THREE.MathUtils.lerp(e.scale.y, eyeScaleY, Math.min(1, delta * 24));
   }
 
-  // Nameplate gently brightens when Isla walks closer
   if (u.nameTag) {
     const targetOp = distToIsla < 10.5 ? 0.96 : 0.62;
     u.nameTag.material.opacity = THREE.MathUtils.lerp(u.nameTag.material.opacity, targetOp, Math.min(1, delta * 5));
@@ -1111,10 +1430,11 @@ export function computeCatMeadowPosition(existingCats) {
     const x = Math.cos(angle) * clampedR;
     const z = Math.sin(angle) * clampedR;
 
-    // Avoid standing right on the front stepping-stone path, reading bench, sign, or Cat Store
+    // Avoid standing right on the front stepping-stone path, reading bench, sign, Cat Store, or Fish Pond
     if (Math.abs(x) < 2.2 && z > 3.5 && z < 14.5) continue;
     if (Math.hypot(x - 6.8, z - 7.6) < 2.4) continue;
     if (Math.hypot(x - 8.2, z - 1.6) < 3.2) continue;
+    if (Math.hypot(x - POND_CENTER.x, z - POND_CENTER.z) < POND_RADIUS + 1.45) continue;
     if (Math.hypot(x + 3.3, z - 10.6) < 2.3) continue;
 
     // Ensure comfortable spacing from existing cats

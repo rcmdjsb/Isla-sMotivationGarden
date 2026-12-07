@@ -18,18 +18,21 @@ DATA_FILE = BASE_DIR / "cats_data.json"
 
 def load_saved_data():
     if not DATA_FILE.exists():
-        return {"cats": [], "points": 0, "bag": [], "version": 2}
+        return {"cats": [], "points": 0, "bag": [], "fishFood": 0, "specialFish": [], "structures": [], "version": 3}
     try:
         with DATA_FILE.open("r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict) and isinstance(data.get("cats"), list):
                 data.setdefault("points", 0)
                 data.setdefault("bag", [])
-                data.setdefault("version", 2)
+                data.setdefault("fishFood", 0)
+                data.setdefault("specialFish", [])
+                data.setdefault("structures", [])
+                data.setdefault("version", 3)
                 return data
     except (OSError, json.JSONDecodeError):
         pass
-    return {"cats": [], "points": 0, "bag": [], "version": 2}
+    return {"cats": [], "points": 0, "bag": [], "fishFood": 0, "specialFish": [], "structures": [], "version": 3}
 
 
 def save_data(payload):
@@ -74,10 +77,13 @@ class ClearingHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_error(400, "Invalid cats payload")
                     return
                 save_data({
-                    "version": 2,
+                    "version": 3,
                     "cats": payload["cats"],
                     "points": int(payload.get("points", 0)),
                     "bag": payload.get("bag", []) if isinstance(payload.get("bag"), list) else [],
+                    "fishFood": int(payload.get("fishFood", 0)),
+                    "specialFish": payload.get("specialFish", []) if isinstance(payload.get("specialFish"), list) else [],
+                    "structures": payload.get("structures", []) if isinstance(payload.get("structures"), list) else [],
                     "updatedAt": payload.get("updatedAt"),
                 })
                 resp = json.dumps({"ok": True, "count": len(payload["cats"])}).encode("utf-8")

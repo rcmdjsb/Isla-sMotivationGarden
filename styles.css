@@ -1307,6 +1307,127 @@ textarea:focus-visible {
   background: var(--sage-light);
 }
 
+/* ========================
+   MEADOW FISH POND MODAL
+   ======================== */
+.pond-inner {
+  background: linear-gradient(180deg, #f5fdff 0%, #eaf8f9 100%);
+  border-color: #93cfd9;
+}
+
+.pond-food-box {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #dff8ff, #b8ecfa);
+  border: 2px solid #59b4c9;
+  border-radius: 16px;
+  padding: 10px 16px;
+  text-align: center;
+  min-width: 112px;
+}
+
+.pond-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.btn-pond {
+  background: linear-gradient(180deg, #3cb4c9, #278fa3);
+  color: #ffffff;
+  border-color: #1e7385;
+  box-shadow: 0 6px 16px rgba(39, 143, 163, 0.3);
+}
+
+.btn-pond:hover {
+  background: linear-gradient(180deg, #47c0d6, #2d9cb0);
+}
+
+.btn-pond:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.special-fish-panel {
+  background: #ffffff;
+  border: 2px solid #bae2e8;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.pond-progress-fill {
+  background: linear-gradient(90deg, #3cb4c9, #f0b93b);
+}
+
+.special-fish-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.special-fish-form input {
+  flex: 1;
+  min-width: 200px;
+  font-family: inherit;
+  font-size: 0.94rem;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 2px solid #8ecbd6;
+  background: #f9feff;
+  color: var(--ink);
+}
+
+.pond-list-heading {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  color: #1e5766;
+}
+
+.pond-fish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  max-height: 28vh;
+  overflow-y: auto;
+}
+
+.pond-fish-card {
+  background: #ffffff;
+  border: 2px solid #cbe6ec;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pond-fish-card.special {
+  background: linear-gradient(135deg, #fffdf2, #eefbff);
+  border-color: #e6b84c;
+}
+
+.pond-fish-icon {
+  font-size: 1.5rem;
+}
+
+.pond-fish-card strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.pond-fish-card span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
 @keyframes dialogPop {
   from {
     opacity: 0;
