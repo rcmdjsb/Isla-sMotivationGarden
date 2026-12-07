@@ -108,25 +108,231 @@ const rimLight = new THREE.DirectionalLight("#ffd9a8", 0.45);
 rimLight.position.set(-16, 12, -18);
 scene.add(rimLight);
 
-// Sky color palettes for smooth Day <-> Starlight transitions
-const DAY_SKY = {
-  top: new THREE.Color("#68b5e8"),
-  mid: new THREE.Color("#b8e2f5"),
-  horizon: new THREE.Color("#fff3d6"),
-  bottom: new THREE.Color("#9ad086"),
-  hemiSky: new THREE.Color("#cbe9ff"),
-  hemiGround: new THREE.Color("#6da653"),
-  sun: new THREE.Color("#fff3d6"),
-};
-const NIGHT_SKY = {
-  top: new THREE.Color("#0c1433"),
-  mid: new THREE.Color("#1b2c5c"),
-  horizon: new THREE.Color("#494878"),
-  bottom: new THREE.Color("#29473a"),
-  hemiSky: new THREE.Color("#6d8ce0"),
-  hemiGround: new THREE.Color("#2e4f3c"),
-  sun: new THREE.Color("#b8d0ff"),
-};
+// Sky palettes across the real 24-hour clock (Dawn, Daylight, Golden Evening, Cozy Starry Night)
+const TIME_KEYFRAMES = [
+  {
+    hour: 0.0, // Midnight
+    top: new THREE.Color("#0b1330"),
+    mid: new THREE.Color("#16244f"),
+    horizon: new THREE.Color("#2e3766"),
+    bottom: new THREE.Color("#1e362e"),
+    fog: new THREE.Color("#172245"),
+    fogDensity: 0.009,
+    hemiSky: new THREE.Color("#6b8ce0"),
+    hemiGround: new THREE.Color("#264234"),
+    hemiInt: 0.68,
+    sun: new THREE.Color("#b4cdff"),
+    sunInt: 0.78,
+    rim: new THREE.Color("#7ea4ff"),
+    rimInt: 0.35,
+    stars: 1.0,
+    lantern: 3.4,
+    clouds: 0.15,
+    fireflies: 1.0,
+  },
+  {
+    hour: 4.8, // Late Night before Dawn
+    top: new THREE.Color("#0e1738"),
+    mid: new THREE.Color("#1c2b5c"),
+    horizon: new THREE.Color("#3b3e72"),
+    bottom: new THREE.Color("#243d33"),
+    fog: new THREE.Color("#1c264c"),
+    fogDensity: 0.0095,
+    hemiSky: new THREE.Color("#7896e0"),
+    hemiGround: new THREE.Color("#2b4838"),
+    hemiInt: 0.72,
+    sun: new THREE.Color("#c0d4ff"),
+    sunInt: 0.8,
+    rim: new THREE.Color("#9ab4ff"),
+    rimInt: 0.35,
+    stars: 0.95,
+    lantern: 3.2,
+    clouds: 0.25,
+    fireflies: 0.9,
+  },
+  {
+    hour: 6.4, // Sunrise / Dawn
+    top: new THREE.Color("#5a7fc2"),
+    mid: new THREE.Color("#d9a2b8"),
+    horizon: new THREE.Color("#ffd09e"),
+    bottom: new THREE.Color("#88b074"),
+    fog: new THREE.Color("#f0d1c0"),
+    fogDensity: 0.013,
+    hemiSky: new THREE.Color("#ffd7c2"),
+    hemiGround: new THREE.Color("#689455"),
+    hemiInt: 0.96,
+    sun: new THREE.Color("#ffc996"),
+    sunInt: 1.55,
+    rim: new THREE.Color("#ffb8a8"),
+    rimInt: 0.55,
+    stars: 0.35,
+    lantern: 2.0,
+    clouds: 0.85,
+    fireflies: 0.25,
+  },
+  {
+    hour: 9.0, // Morning Daylight
+    top: new THREE.Color("#66b3e8"),
+    mid: new THREE.Color("#b8e2f5"),
+    horizon: new THREE.Color("#fff3d6"),
+    bottom: new THREE.Color("#9ad086"),
+    fog: new THREE.Color("#d9ecd8"),
+    fogDensity: 0.0145,
+    hemiSky: new THREE.Color("#cbe9ff"),
+    hemiGround: new THREE.Color("#6da653"),
+    hemiInt: 1.12,
+    sun: new THREE.Color("#fff3d6"),
+    sunInt: 2.05,
+    rim: new THREE.Color("#ffd9a8"),
+    rimInt: 0.45,
+    stars: 0.0,
+    lantern: 1.35,
+    clouds: 0.95,
+    fireflies: 0.0,
+  },
+  {
+    hour: 15.8, // Late Afternoon Sunlight
+    top: new THREE.Color("#5ca9e0"),
+    mid: new THREE.Color("#b4dcf0"),
+    horizon: new THREE.Color("#ffebd0"),
+    bottom: new THREE.Color("#95c87e"),
+    fog: new THREE.Color("#dcead2"),
+    fogDensity: 0.014,
+    hemiSky: new THREE.Color("#d2ecff"),
+    hemiGround: new THREE.Color("#6da252"),
+    hemiInt: 1.1,
+    sun: new THREE.Color("#ffeac2"),
+    sunInt: 2.0,
+    rim: new THREE.Color("#ffd29c"),
+    rimInt: 0.48,
+    stars: 0.05,
+    lantern: 1.5,
+    clouds: 0.95,
+    fireflies: 0.0,
+  },
+  {
+    hour: 18.2, // Golden Evening / Sunset
+    top: new THREE.Color("#3b4a8c"),
+    mid: new THREE.Color("#c97987"),
+    horizon: new THREE.Color("#ffae6b"),
+    bottom: new THREE.Color("#6b8c52"),
+    fog: new THREE.Color("#dba28c"),
+    fogDensity: 0.0125,
+    hemiSky: new THREE.Color("#ffb899"),
+    hemiGround: new THREE.Color("#5a7c45"),
+    hemiInt: 0.92,
+    sun: new THREE.Color("#ffa55e"),
+    sunInt: 1.65,
+    rim: new THREE.Color("#ff8e7a"),
+    rimInt: 0.6,
+    stars: 0.48,
+    lantern: 2.6,
+    clouds: 0.8,
+    fireflies: 0.55,
+  },
+  {
+    hour: 20.0, // Twilight into Night
+    top: new THREE.Color("#14204a"),
+    mid: new THREE.Color("#25376e"),
+    horizon: new THREE.Color("#564d80"),
+    bottom: new THREE.Color("#2a4a3b"),
+    fog: new THREE.Color("#222d54"),
+    fogDensity: 0.0095,
+    hemiSky: new THREE.Color("#7a94de"),
+    hemiGround: new THREE.Color("#2f503c"),
+    hemiInt: 0.74,
+    sun: new THREE.Color("#b8d0ff"),
+    sunInt: 0.88,
+    rim: new THREE.Color("#8da8ff"),
+    rimInt: 0.4,
+    stars: 0.92,
+    lantern: 3.2,
+    clouds: 0.25,
+    fireflies: 0.9,
+  },
+  {
+    hour: 24.0, // Midnight wrap
+    top: new THREE.Color("#0b1330"),
+    mid: new THREE.Color("#16244f"),
+    horizon: new THREE.Color("#2e3766"),
+    bottom: new THREE.Color("#1e362e"),
+    fog: new THREE.Color("#172245"),
+    fogDensity: 0.009,
+    hemiSky: new THREE.Color("#6b8ce0"),
+    hemiGround: new THREE.Color("#264234"),
+    hemiInt: 0.68,
+    sun: new THREE.Color("#b4cdff"),
+    sunInt: 0.78,
+    rim: new THREE.Color("#7ea4ff"),
+    rimInt: 0.35,
+    stars: 1.0,
+    lantern: 3.4,
+    clouds: 0.15,
+    fireflies: 1.0,
+  },
+];
+
+const NIGHT_STARGAZE = TIME_KEYFRAMES[0];
+const pollenDayColor = new THREE.Color("#fff8c8");
+const fireflyNightColor = new THREE.Color("#dcff85");
+
+// Optional URL parameter ?hour=18.5 for previewing; defaults to Isla's real local clock time!
+const urlHourParam = new URLSearchParams(window.location.search).get("hour");
+const debugHourOverride = urlHourParam !== null && !Number.isNaN(Number(urlHourParam))
+  ? ((Number(urlHourParam) % 24) + 24) % 24
+  : null;
+
+function getCurrentClockHour() {
+  if (debugHourOverride !== null) return debugHourOverride;
+  const now = new Date();
+  return now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+}
+
+function getTimeOfDayBadge(hour) {
+  if (hour >= 5.2 && hour < 7.5) return { emoji: "🌄", label: "Dawn" };
+  if (hour >= 7.5 && hour < 12.0) return { emoji: "☀️", label: "Morning" };
+  if (hour >= 12.0 && hour < 17.0) return { emoji: "☀️", label: "Afternoon" };
+  if (hour >= 17.0 && hour < 19.75) return { emoji: "🌅", label: "Evening" };
+  return { emoji: "🌙", label: "Night" };
+}
+
+function sampleTimeAtmosphere(hour) {
+  let k0 = TIME_KEYFRAMES[0];
+  let k1 = TIME_KEYFRAMES[TIME_KEYFRAMES.length - 1];
+  for (let i = 0; i < TIME_KEYFRAMES.length - 1; i++) {
+    if (hour >= TIME_KEYFRAMES[i].hour && hour <= TIME_KEYFRAMES[i + 1].hour) {
+      k0 = TIME_KEYFRAMES[i];
+      k1 = TIME_KEYFRAMES[i + 1];
+      break;
+    }
+  }
+  const span = Math.max(0.001, k1.hour - k0.hour);
+  const rawT = (hour - k0.hour) / span;
+  const t = rawT * rawT * (3 - 2 * rawT); // smoothstep
+
+  return {
+    top: k0.top.clone().lerp(k1.top, t),
+    mid: k0.mid.clone().lerp(k1.mid, t),
+    horizon: k0.horizon.clone().lerp(k1.horizon, t),
+    bottom: k0.bottom.clone().lerp(k1.bottom, t),
+    fog: k0.fog.clone().lerp(k1.fog, t),
+    fogDensity: THREE.MathUtils.lerp(k0.fogDensity, k1.fogDensity, t),
+    hemiSky: k0.hemiSky.clone().lerp(k1.hemiSky, t),
+    hemiGround: k0.hemiGround.clone().lerp(k1.hemiGround, t),
+    hemiInt: THREE.MathUtils.lerp(k0.hemiInt, k1.hemiInt, t),
+    sun: k0.sun.clone().lerp(k1.sun, t),
+    sunInt: THREE.MathUtils.lerp(k0.sunInt, k1.sunInt, t),
+    rim: k0.rim.clone().lerp(k1.rim, t),
+    rimInt: THREE.MathUtils.lerp(k0.rimInt, k1.rimInt, t),
+    stars: THREE.MathUtils.lerp(k0.stars, k1.stars, t),
+    lantern: THREE.MathUtils.lerp(k0.lantern, k1.lantern, t),
+    clouds: THREE.MathUtils.lerp(k0.clouds, k1.clouds, t),
+    fireflies: THREE.MathUtils.lerp(k0.fireflies, k1.fireflies, t),
+  };
+}
+
+let currentLanternBase = 1.7;
+let lastTimeBadgeLabel = "";
 
 // Build Meadow World, Sky Cat Constellations, Momma Cat + Harp, and Isla's avatar
 const meadow = buildMeadow(scene);
@@ -314,21 +520,24 @@ function updateHudStats() {
   catCountLabel.textContent = count === 1 ? "1 Cat" : `${count} Cats`;
   hudPointsLabel.textContent = `⭐ ${pawPoints}`;
   const { current } = getMilestone(count);
-  milestoneSubtitle.textContent = `${current.emoji} ${current.title} • ${count} ${count === 1 ? "Book" : "Books"} Read`;
+  const tod = getTimeOfDayBadge(getCurrentClockHour());
+  lastTimeBadgeLabel = tod.label;
+  milestoneSubtitle.textContent = `${tod.emoji} ${tod.label} • ${current.emoji} ${current.title} • ${count} ${count === 1 ? "Book" : "Books"}`;
 }
 
 // =========================================================================
-// SKY STARLIGHT TOGGLE (LOOK UP AT CAT CONSTELLATIONS!)
+// SKY STARLIGHT TOGGLE (LOOK UP AT ALL 16 CAT CONSTELLATIONS!)
 // =========================================================================
 function setStarlightMode(enable) {
   starlightMode = enable;
   btnToggleSky.classList.toggle("active", enable);
-  skyToggleLabel.textContent = enable ? "Sunny Meadow" : "Sky Books";
+  const tod = getTimeOfDayBadge(getCurrentClockHour());
+  skyToggleLabel.textContent = enable ? `Back to ${tod.label}` : "Sky Books";
   targetCameraPitch = enable ? -0.34 : 0.34;
   focusOverride = null;
   if (enable) {
     meadowAudio.playStarChime();
-    showToast("✨ Look up! Click any Cat Constellation in the sky to watch a book trailer!");
+    showToast("✨ Look up & drag all around! Click any of the 16 Cat Constellations for a book video!");
   }
 }
 
@@ -930,6 +1139,9 @@ function renderConstellationModal(constellationId) {
     const active = pill.dataset.id === item.id;
     pill.classList.toggle("active", active);
     pill.setAttribute("aria-selected", active ? "true" : "false");
+    if (active) {
+      pill.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
   });
 
   document.getElementById("constellation-name-badge").textContent = `✦ ${item.constellationName} Constellation ✦`;
@@ -977,6 +1189,18 @@ dialogConstellation.addEventListener("close", () => {
   // Stop YouTube video playback cleanly & resume harp music
   constellationIframe.src = "about:blank";
   meadowAudio.resumeAfterVideo();
+});
+
+document.getElementById("btn-prev-constellation").addEventListener("click", () => {
+  const idx = CAT_CONSTELLATIONS.findIndex((c) => c.id === activeConstellationId);
+  const nextIdx = (idx - 1 + CAT_CONSTELLATIONS.length) % CAT_CONSTELLATIONS.length;
+  renderConstellationModal(CAT_CONSTELLATIONS[nextIdx].id);
+});
+
+document.getElementById("btn-next-constellation").addEventListener("click", () => {
+  const idx = CAT_CONSTELLATIONS.findIndex((c) => c.id === activeConstellationId);
+  const nextIdx = (idx + 1) % CAT_CONSTELLATIONS.length;
+  renderConstellationModal(CAT_CONSTELLATIONS[nextIdx].id);
 });
 
 document.getElementById("btn-constellation-log-book").addEventListener("click", () => {
@@ -1435,34 +1659,87 @@ function updateIslaMovement(delta) {
   return moving;
 }
 
-function updateSkyAtmosphere(delta) {
-  const target = starlightMode ? 1 : 0;
-  starlightAmount = THREE.MathUtils.lerp(starlightAmount, target, Math.min(1, delta * 2.6));
+function updateSkyAtmosphere(delta, elapsed) {
+  const hour = getCurrentClockHour();
+  const tod = getTimeOfDayBadge(hour);
+  if (tod.label !== lastTimeBadgeLabel) {
+    updateHudStats();
+    if (starlightMode) skyToggleLabel.textContent = `Back to ${tod.label}`;
+  }
 
+  const live = sampleTimeAtmosphere(hour);
+  const stargazeTarget = starlightMode ? 1 : 0;
+  starlightAmount = THREE.MathUtils.lerp(starlightAmount, stargazeTarget, Math.min(1, delta * 2.6));
+
+  // Blend real time-of-day sky with Starlight stargazing boost when Isla clicks "Sky Books"
+  const blend = starlightAmount;
   const uniforms = meadow.sky.material.uniforms;
-  uniforms.topColor.value.lerpColors(DAY_SKY.top, NIGHT_SKY.top, starlightAmount);
-  uniforms.midColor.value.lerpColors(DAY_SKY.mid, NIGHT_SKY.mid, starlightAmount);
-  uniforms.horizonColor.value.lerpColors(DAY_SKY.horizon, NIGHT_SKY.horizon, starlightAmount);
-  uniforms.bottomColor.value.lerpColors(DAY_SKY.bottom, NIGHT_SKY.bottom, starlightAmount);
+  uniforms.topColor.value.lerpColors(live.top, NIGHT_STARGAZE.top, blend);
+  uniforms.midColor.value.lerpColors(live.mid, NIGHT_STARGAZE.mid, blend);
+  uniforms.horizonColor.value.lerpColors(live.horizon, NIGHT_STARGAZE.horizon, blend);
+  uniforms.bottomColor.value.lerpColors(live.bottom, NIGHT_STARGAZE.bottom, blend);
 
-  scene.fog.color.lerpColors(dayFogColor, nightFogColor, starlightAmount);
-  scene.fog.density = THREE.MathUtils.lerp(0.0145, 0.0085, starlightAmount);
+  scene.fog.color.lerpColors(live.fog, NIGHT_STARGAZE.fog, blend);
+  scene.fog.density = THREE.MathUtils.lerp(live.fogDensity, NIGHT_STARGAZE.fogDensity, blend);
 
-  hemiLight.color.lerpColors(DAY_SKY.hemiSky, NIGHT_SKY.hemiSky, starlightAmount);
-  hemiLight.groundColor.lerpColors(DAY_SKY.hemiGround, NIGHT_SKY.hemiGround, starlightAmount);
-  hemiLight.intensity = THREE.MathUtils.lerp(1.12, 0.72, starlightAmount);
+  hemiLight.color.lerpColors(live.hemiSky, NIGHT_STARGAZE.hemiSky, blend);
+  hemiLight.groundColor.lerpColors(live.hemiGround, NIGHT_STARGAZE.hemiGround, blend);
+  hemiLight.intensity = THREE.MathUtils.lerp(live.hemiInt, NIGHT_STARGAZE.hemiInt, blend);
 
-  sunLight.color.lerpColors(DAY_SKY.sun, NIGHT_SKY.sun, starlightAmount);
-  sunLight.intensity = THREE.MathUtils.lerp(2.05, 0.85, starlightAmount);
+  sunLight.color.lerpColors(live.sun, NIGHT_STARGAZE.sun, blend);
+  sunLight.intensity = THREE.MathUtils.lerp(live.sunInt, NIGHT_STARGAZE.sunInt, blend);
+  rimLight.color.lerpColors(live.rim, NIGHT_STARGAZE.rim, blend);
+  rimLight.intensity = THREE.MathUtils.lerp(live.rimInt, NIGHT_STARGAZE.rimInt, blend);
 
-  // Gently clear daytime clouds away in Starlight mode so all 6 Cat Constellations shine unobstructed!
-  const cloudOpacity = Math.max(0, 1 - starlightAmount * 1.25);
-  meadow.clouds.visible = cloudOpacity > 0.02;
+  // Arc Sun & Moon across the sky based on real local hour
+  // Sun rises ~6:00 (angle 0) -> peaks 12:30 (PI/2) -> sets ~19:00 (PI)
+  const sunAngle = ((hour - 6.0) / 13.0) * Math.PI;
+  const sunElev = Math.sin(sunAngle);
+  const sunX = -Math.cos(sunAngle) * 76;
+  const sunY = sunElev * 64;
+  const sunZ = -58;
+  meadow.celestial.sunGroup.position.set(sunX, sunY, sunZ);
+  meadow.celestial.sunGroup.visible = sunY > -6 && blend < 0.72;
+  if (sunElev > 0.05) {
+    sunLight.position.set(
+      THREE.MathUtils.clamp(sunX * 0.35, -24, 24),
+      Math.max(10, sunY * 0.55),
+      16
+    );
+  } else {
+    // Soft moonlit overhead angle at night
+    sunLight.position.set(-14, 24, 14);
+  }
+
+  // Moon rises ~19:00 and arcs gracefully across the night sky until ~6:00
+  const nightHours = hour >= 19.0 ? hour - 19.0 : hour + 5.0;
+  const moonAngle = (nightHours / 11.0) * Math.PI;
+  const moonY = Math.sin(moonAngle) * 56;
+  const moonX = -Math.cos(moonAngle) * 70;
+  const moonVisible = (hour >= 18.2 || hour <= 6.5) || blend > 0.35;
+  meadow.celestial.moonGroup.position.set(
+    blend > 0.4 ? -28 : moonX,
+    blend > 0.4 ? 42 : Math.max(8, moonY),
+    -68
+  );
+  meadow.celestial.moonGroup.visible = moonVisible && meadow.celestial.moonGroup.position.y > 0;
+
+  // Clouds fade out softly at night & in Starlight stargazing mode so all 16 Cat Constellations shine clearly!
+  const cloudOpacity = Math.max(0, live.clouds * (1 - blend * 1.25));
+  meadow.clouds.visible = cloudOpacity > 0.04;
   meadow.clouds.traverse((obj) => {
     if (obj.isMesh && obj.material) {
-      obj.material.opacity = cloudOpacity * 0.95;
+      obj.material.opacity = cloudOpacity;
     }
   });
+
+  // Shift sunlit pollen motes into glowing golden-lime meadow fireflies in the evening & night!
+  const fireflyLevel = Math.max(live.fireflies, blend);
+  meadow.pollen.material.color.lerpColors(pollenDayColor, fireflyNightColor, fireflyLevel);
+  meadow.pollen.material.size = THREE.MathUtils.lerp(0.28, 0.42 + Math.sin(elapsed * 3.5) * 0.06, fireflyLevel);
+
+  currentLanternBase = THREE.MathUtils.lerp(live.lantern, NIGHT_STARGAZE.lantern, blend);
+  return Math.max(live.stars, blend);
 }
 
 function animate() {
@@ -1471,7 +1748,7 @@ function animate() {
   const elapsed = clock.getElapsedTime();
 
   updateIslaMovement(delta);
-  updateSkyAtmosphere(delta);
+  const starBrightness = updateSkyAtmosphere(delta, elapsed);
 
   // Smoothly animate camera pitch when toggling Starlight Sky mode
   if (targetCameraPitch !== null) {
@@ -1502,7 +1779,7 @@ function animate() {
   // Animate Momma Cat, Book Cats, and Sky Cat Constellations
   if (celebrationBoost > 0) celebrationBoost = Math.max(0, celebrationBoost - delta * 0.35);
   animateMommaCat(mommaCat, elapsed, delta, isla.position, celebrationBoost);
-  animateCatConstellations(constellations, elapsed, delta, starlightAmount);
+  animateCatConstellations(constellations, elapsed, delta, starBrightness);
 
   for (const catMesh of catMeshes.values()) {
     animateBookCat(catMesh, elapsed, delta, isla.position, getGroundHeight);
@@ -1541,10 +1818,9 @@ function animate() {
   }
   pollenPos.needsUpdate = true;
 
-  // Lanterns glow even warmer in Starlight twilight mode
-  const lanternBase = THREE.MathUtils.lerp(1.7, 3.2, starlightAmount);
+  // Lanterns glow warmest in the evening & night
   meadow.lanternLights.forEach((l, idx) => {
-    l.intensity = lanternBase + Math.sin(elapsed * 3.1 + idx * 1.7) * 0.24;
+    l.intensity = currentLanternBase + Math.sin(elapsed * 3.1 + idx * 1.7) * 0.24;
   });
 
   if (meadow.walkMarker.material.opacity > 0.01) {

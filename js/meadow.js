@@ -755,6 +755,68 @@ function createWildflowers() {
   return group;
 }
 
+function createCelestialBodies() {
+  const group = new THREE.Group();
+
+  // Glowing Sun orb + warm halo
+  const sunGroup = new THREE.Group();
+  const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(3.4, 20, 16),
+    new THREE.MeshBasicMaterial({ color: "#fff5cc", fog: false })
+  );
+  const sunCanvas = document.createElement("canvas");
+  sunCanvas.width = 128;
+  sunCanvas.height = 128;
+  const sctx = sunCanvas.getContext("2d");
+  const sgrad = sctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  sgrad.addColorStop(0, "rgba(255, 245, 195, 0.95)");
+  sgrad.addColorStop(0.4, "rgba(255, 215, 130, 0.45)");
+  sgrad.addColorStop(1, "rgba(255, 190, 90, 0)");
+  sctx.fillStyle = sgrad;
+  sctx.fillRect(0, 0, 128, 128);
+  const sunHalo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(sunCanvas),
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    })
+  );
+  sunHalo.scale.set(20, 20, 1);
+  sunGroup.add(sunMesh, sunHalo);
+  group.add(sunGroup);
+
+  // Glowing Moon orb + soft silver-blue moonbeam halo
+  const moonGroup = new THREE.Group();
+  const moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(2.7, 20, 16),
+    new THREE.MeshBasicMaterial({ color: "#f6f2e2", fog: false })
+  );
+  const moonCanvas = document.createElement("canvas");
+  moonCanvas.width = 128;
+  moonCanvas.height = 128;
+  const mctx = moonCanvas.getContext("2d");
+  const mgrad = mctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  mgrad.addColorStop(0, "rgba(240, 245, 255, 0.9)");
+  mgrad.addColorStop(0.45, "rgba(180, 205, 255, 0.35)");
+  mgrad.addColorStop(1, "rgba(140, 175, 255, 0)");
+  mctx.fillStyle = mgrad;
+  mctx.fillRect(0, 0, 128, 128);
+  const moonHalo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(moonCanvas),
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    })
+  );
+  moonHalo.scale.set(16, 16, 1);
+  moonGroup.add(moonMesh, moonHalo);
+  group.add(moonGroup);
+
+  return { group, sunGroup, moonGroup, sunMesh, sunHalo };
+}
+
 function createClouds() {
   const group = new THREE.Group();
   const cloudMat = new THREE.MeshStandardMaterial({
@@ -1119,6 +1181,10 @@ export function buildMeadow(scene) {
   const clouds = createClouds();
   scene.add(clouds);
 
+  // Sun & Moon orbs arcing across the sky with real time of day
+  const celestial = createCelestialBodies();
+  scene.add(celestial.group);
+
   // Butterflies
   const butterflies = createButterflies();
   for (const b of butterflies) scene.add(b);
@@ -1144,6 +1210,7 @@ export function buildMeadow(scene) {
 
   return {
     sky,
+    celestial,
     ground,
     wildflowers,
     clouds,

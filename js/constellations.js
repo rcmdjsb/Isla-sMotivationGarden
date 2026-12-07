@@ -1,29 +1,11 @@
 import * as THREE from "three";
 
-// 6 curated book recommendations tailored for an adventurous 3rd-grade girl who isn't a big reader yet
-// Every YouTube video ID has been verified via YouTube oEmbed (official publishers & kid-friendly trailers).
+// 16 curated book recommendations tailored for an adventurous 3rd-grade girl who isn't a big reader yet.
+// Every single YouTube video ID has been verified via YouTube oEmbed.
 export const CAT_CONSTELLATIONS = [
-  {
-    id: "zoey-sassafras",
-    constellationName: "The Curiosity Cat",
-    shortLabel: "Zoey & Sassafras",
-    bookTitle: "Zoey and Sassafras: Dragons and Marshmallows",
-    bookAuthor: "Asia Citro",
-    readingVibe: "Short Illustrated Chapters • Mystery & Magic",
-    adventureHook:
-      "Zoey has a secret: she and her cat Sassafras can see magical creatures! When a sick baby dragon shows up at their barn, Zoey runs wild science experiments to save him.",
-    whyGreatForIsla:
-      "Fast, funny chapters with lots of pictures, an awesome cat sidekick, and real mystery-solving adventure!",
-    youtubeId: "UTSUXkc7udI",
-    videoTitle: "Book Trailer — Zoey and Sassafras: Dragons and Marshmallows",
-    starColor: "#ffe37a",
-    nebulaColor: "#ff9ec4",
-    // Sky placement in spherical-ish coordinates (azimuth in rad around Y, elevation in rad)
-    azimuth: -0.68,
-    elevation: 0.34,
-    distance: 58,
-    pose: "curious",
-  },
+  // =========================================================================
+  // LOWER HORIZON RING (10 constellations evenly spaced 360° around the sky)
+  // =========================================================================
   {
     id: "princess-in-black",
     constellationName: "The Masked Hero Cat",
@@ -39,9 +21,9 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "The Princess in Black Series — Official Book Trailer (Candlewick Press)",
     starColor: "#ffd1ff",
     nebulaColor: "#a882ff",
-    azimuth: -0.24,
-    elevation: 0.42,
-    distance: 56,
+    azimuth: -0.32,
+    elevation: 0.34,
+    distance: 58,
     pose: "leaping",
   },
   {
@@ -59,9 +41,9 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Zita the Spacegirl — Official Book Trailer (First Second Books)",
     starColor: "#9ee8ff",
     nebulaColor: "#58b8ff",
-    azimuth: 0.24,
-    elevation: 0.42,
-    distance: 56,
+    azimuth: 0.32,
+    elevation: 0.34,
+    distance: 58,
     pose: "stargazing",
   },
   {
@@ -79,10 +61,110 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Dragon Masters — Official Series Trailer (Scholastic)",
     starColor: "#a8ffcb",
     nebulaColor: "#4fd6a0",
-    azimuth: 0.68,
-    elevation: 0.34,
-    distance: 58,
+    azimuth: 0.94,
+    elevation: 0.32,
+    distance: 60,
     pose: "winged",
+  },
+  {
+    id: "catstronauts",
+    constellationName: "The Moon-Mission Cat",
+    shortLabel: "CatStronauts",
+    bookTitle: "CatStronauts: Mission Moon",
+    bookAuthor: "Drew Brockington",
+    readingVibe: "Graphic Novel • Cats in Outer Space",
+    adventureHook:
+      "When the whole world runs out of power, the bravest team of astronaut cats blasts off in a rocket to build a solar power plant on the Moon!",
+    whyGreatForIsla:
+      "Cats in spacesuits, hilarious teamwork, and comic panels that fly by from cover to cover!",
+    youtubeId: "HHzDWdHxgIY",
+    videoTitle: "CatStronauts: Mission Moon — Book Trailer",
+    starColor: "#a8e6ff",
+    nebulaColor: "#5aa2ff",
+    azimuth: 1.57,
+    elevation: 0.33,
+    distance: 60,
+    pose: "pouncing",
+  },
+  {
+    id: "investigators",
+    constellationName: "The Spy-Scout Cat",
+    shortLabel: "InvestiGators",
+    bookTitle: "InvestiGators",
+    bookAuthor: "John Patrick Green",
+    readingVibe: "Full-Color Graphic Novel • Secret Agents",
+    adventureHook:
+      "Mango and Brash are sewer-surfing alligator secret agents armed with wild spy gadgets, crazy disguises, and hilarious detective clues!",
+    whyGreatForIsla:
+      "Packed with silly jokes, bright comic panels, and nonstop mystery-solving action!",
+    youtubeId: "A2pGuIquY84",
+    videoTitle: "InvestiGators — Official Series Trailer (First Second Books)",
+    starColor: "#9dffb0",
+    nebulaColor: "#42c778",
+    azimuth: 2.2,
+    elevation: 0.32,
+    distance: 60,
+    pose: "balancing",
+  },
+  {
+    id: "wings-of-fire",
+    constellationName: "The Flame-Wing Cat",
+    shortLabel: "Wings of Fire Graphic Novel",
+    bookTitle: "Wings of Fire: The Dragonet Prophecy (Graphic Novel)",
+    bookAuthor: "Tui T. Sutherland & Mike Holmes",
+    readingVibe: "Epic Graphic Novel • Dragon Quests",
+    adventureHook:
+      "Five young dragons raised in a secret mountain cave escape into a vast continent of sky kingdoms, rainforests, and ancient prophecies!",
+    whyGreatForIsla:
+      "Gorgeous full-color comic artwork brings epic dragon adventure to life without big walls of text!",
+    youtubeId: "j1hS_lAiQFk",
+    videoTitle: "Wings of Fire Graphic Novel — Official Book Trailer (Scholastic)",
+    starColor: "#ffb884",
+    nebulaColor: "#f26b4e",
+    azimuth: 2.83,
+    elevation: 0.34,
+    distance: 60,
+    pose: "winged",
+  },
+  {
+    id: "magic-tree-house",
+    constellationName: "The Time-Traveler Cat",
+    shortLabel: "Magic Tree House",
+    bookTitle: "Magic Tree House: Dinosaurs Before Dark",
+    bookAuthor: "Mary Pope Osborne",
+    readingVibe: "Fast Chapter Adventure • Time Travel",
+    adventureHook:
+      "Adventurous Annie climbs into a mysterious treehouse full of books—and suddenly the treehouse spins through time straight into the land of real dinosaurs!",
+    whyGreatForIsla:
+      "Short chapters that always end on an exciting twist, starring a fearless girl who loves exploring!",
+    youtubeId: "e27wrDkdWns",
+    videoTitle: "Magic Tree House: Dinosaurs Before Dark — Trailer",
+    starColor: "#ffe28a",
+    nebulaColor: "#e6a84c",
+    azimuth: -2.83,
+    elevation: 0.34,
+    distance: 60,
+    pose: "curious",
+  },
+  {
+    id: "bad-guys",
+    constellationName: "The Mischief-Hero Cat",
+    shortLabel: "The Bad Guys",
+    bookTitle: "The Bad Guys",
+    bookAuthor: "Aaron Blabey",
+    readingVibe: "Highly Illustrated • Hilarious Heist",
+    adventureHook:
+      "Mr. Wolf and his goofy crew of 'bad guys' (a shark, piranha, and snake) decide to pull off their wildest mission ever—becoming good-guy heroes!",
+    whyGreatForIsla:
+      "Almost every page is bursting with funny drawings and speech bubbles—one of the quickest, funniest reads in 3rd grade!",
+    youtubeId: "pYMmsqWzcB0",
+    videoTitle: "The Bad Guys by Aaron Blabey — Official Series Trailer (Scholastic)",
+    starColor: "#ffca9e",
+    nebulaColor: "#e07a5f",
+    azimuth: -2.2,
+    elevation: 0.32,
+    distance: 60,
+    pose: "stretching",
   },
   {
     id: "wild-robot",
@@ -99,11 +181,35 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "The Wild Robot — Book Trailer",
     starColor: "#ffe9a8",
     nebulaColor: "#75d98a",
-    azimuth: -1.24,
-    elevation: 0.36,
+    azimuth: -1.57,
+    elevation: 0.33,
     distance: 60,
     pose: "sitting",
   },
+  {
+    id: "zoey-sassafras",
+    constellationName: "The Curiosity Cat",
+    shortLabel: "Zoey & Sassafras",
+    bookTitle: "Zoey and Sassafras: Dragons and Marshmallows",
+    bookAuthor: "Asia Citro",
+    readingVibe: "Short Illustrated Chapters • Mystery & Magic",
+    adventureHook:
+      "Zoey has a secret: she and her cat Sassafras can see magical creatures! When a sick baby dragon shows up at their barn, Zoey runs wild science experiments to save him.",
+    whyGreatForIsla:
+      "Fast, funny chapters with lots of pictures, an awesome cat sidekick, and real mystery-solving adventure!",
+    youtubeId: "UTSUXkc7udI",
+    videoTitle: "Book Trailer — Zoey and Sassafras: Dragons and Marshmallows",
+    starColor: "#ffe37a",
+    nebulaColor: "#ff9ec4",
+    azimuth: -0.94,
+    elevation: 0.32,
+    distance: 60,
+    pose: "curious",
+  },
+
+  // =========================================================================
+  // UPPER CELESTIAL RING (6 constellations staggered high across the dome)
+  // =========================================================================
   {
     id: "cat-kid-comic",
     constellationName: "The Comic-Creator Cat",
@@ -119,36 +225,121 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Cat Kid Comic Club by Dav Pilkey — Official Book Trailer (Scholastic)",
     starColor: "#ffc4a3",
     nebulaColor: "#ff8c9e",
-    azimuth: 1.24,
-    elevation: 0.36,
-    distance: 60,
+    azimuth: 0.0,
+    elevation: 0.58,
+    distance: 58,
     pose: "stretching",
+  },
+  {
+    id: "unicorn-diaries",
+    constellationName: "The Star-Horn Cat",
+    shortLabel: "Unicorn Diaries",
+    bookTitle: "Unicorn Diaries: Bo's Magical New Friend",
+    bookAuthor: "Rebecca Elliott",
+    readingVibe: "Full-Color Diary Chapters • Sparkle Quest",
+    adventureHook:
+      "Bo the unicorn lives in Sparklegrove Forest where every unicorn discovers a special magic wish power—and a brave woodland rescue mission awaits!",
+    whyGreatForIsla:
+      "Full-color illustrations on every page, diary-style short entries, and magical forest exploration!",
+    youtubeId: "-O6SNraEJF8",
+    videoTitle: "Unicorn Diaries #1: Bo's Magical New Friend — Official Scholastic Trailer",
+    starColor: "#f7c2ff",
+    nebulaColor: "#d47aff",
+    azimuth: 1.05,
+    elevation: 0.58,
+    distance: 58,
+    pose: "crowned",
+  },
+  {
+    id: "last-firehawk",
+    constellationName: "The Ember-Quest Cat",
+    shortLabel: "The Last Firehawk",
+    bookTitle: "The Last Firehawk: The Ember Stone",
+    bookAuthor: "Katrina Charman",
+    readingVibe: "Illustrated Early Fantasy • Brave Owl Hero",
+    adventureHook:
+      "Tag is a young owl who dreams of becoming a brave warrior—when dark shadows threaten Perodia, he teams up with a daring squirrel to find the magical Ember Stone!",
+    whyGreatForIsla:
+      "Short, thrilling chapters with maps, illustrations on every spread, and pure outdoor quest excitement!",
+    youtubeId: "ilb6HXMMBXQ",
+    videoTitle: "The Last Firehawk: The Ember Stone — Book Trailer",
+    starColor: "#ffd07a",
+    nebulaColor: "#ff7f50",
+    azimuth: 2.1,
+    elevation: 0.58,
+    distance: 58,
+    pose: "pouncing",
+  },
+  {
+    id: "dog-man",
+    constellationName: "The Comic-Hero Cat",
+    shortLabel: "Dog Man",
+    bookTitle: "Dog Man",
+    bookAuthor: "Dav Pilkey",
+    readingVibe: "Full-Color Graphic Novel • Action Comedy",
+    adventureHook:
+      "Part dog, part hero, all adventure! Dog Man leaps across rooftops to outsmart Petey the world's most mischievous cat and save the city with hilarious twists!",
+    whyGreatForIsla:
+      "The #1 book for turning kids who aren't big readers into total bookworms—fast, visual, and wildly funny!",
+    youtubeId: "Q2btiI9a31g",
+    videoTitle: "Dog Man — Official Planet Pilkey Book Trailer",
+    starColor: "#9ee0ff",
+    nebulaColor: "#4da3ff",
+    azimuth: 3.14,
+    elevation: 0.58,
+    distance: 58,
+    pose: "leaping",
+  },
+  {
+    id: "mia-mayhem",
+    constellationName: "The Super-Leap Cat",
+    shortLabel: "Mia Mayhem Is a Superhero!",
+    bookTitle: "Mia Mayhem Is a Superhero!",
+    bookAuthor: "Kara West",
+    readingVibe: "Illustrated Early Chapter • Kid Superhero",
+    adventureHook:
+      "Eight-year-old Mia finds out she has real superpowers and gets invited to an awesome secret After-School Superhero Program—with obstacle courses and flying lessons!",
+    whyGreatForIsla:
+      "Stars an energetic 8-year-old adventurer with big illustrations, breezy chapters, and total girl-power energy!",
+    youtubeId: "KwUBhCmzu3I",
+    videoTitle: "Mia Mayhem Is a Superhero! — Library Book Talk",
+    starColor: "#ffb3d9",
+    nebulaColor: "#ff66a3",
+    azimuth: -2.1,
+    elevation: 0.58,
+    distance: 58,
+    pose: "balancing",
+  },
+  {
+    id: "mercy-watson",
+    constellationName: "The Buttered-Toast Cat",
+    shortLabel: "Mercy Watson",
+    bookTitle: "Mercy Watson to the Rescue",
+    bookAuthor: "Kate DiCamillo",
+    readingVibe: "Full-Color Illustrated • Silly Rescue",
+    adventureHook:
+      "Mercy is a fearless pig who LOVES hot buttered toast—and when a midnight bed crash wakes the whole neighborhood, Mercy accidentally launches a hilarious fire-truck rescue!",
+    whyGreatForIsla:
+      "Big friendly font, vibrant artwork on every spread, and goofy runaway adventure that's effortless to finish!",
+    youtubeId: "j8HQ4mdVdeQ",
+    videoTitle: "Mercy Watson to the Rescue — Book Trailer",
+    starColor: "#fff099",
+    nebulaColor: "#f2b84b",
+    azimuth: -1.05,
+    elevation: 0.58,
+    distance: 58,
+    pose: "sleeping",
   },
 ];
 
-// Recognizable star-map coordinates (x, y in local constellation plane) & connecting edges for each cat pose
+// 10 distinct recognizable star-map cat poses
 const CAT_STAR_PATTERNS = {
-  // Curious seated cat face + body + curled tail
   curious: {
     stars: [
-      [-1.5, 2.1],  // 0 left ear tip
-      [-1.1, 1.1],  // 1 left ear inner
-      [0.0, 1.25],  // 2 crown
-      [1.1, 1.1],   // 3 right ear inner
-      [1.5, 2.1],   // 4 right ear tip
-      [1.7, 0.7],   // 5 right cheek
-      [1.1, -0.3],  // 6 right jaw / neck
-      [0.0, -0.55], // 7 chin
-      [-1.1, -0.3], // 8 left jaw / neck
-      [-1.7, 0.7],  // 9 left cheek
-      [-0.65, 0.55],// 10 left eye (bright)
-      [0.65, 0.55], // 11 right eye (bright)
-      [0.0, 0.1],   // 12 nose
-      [-1.3, -2.1], // 13 front paw left
-      [1.2, -2.1],  // 14 front paw right
-      [2.2, -1.6],  // 15 tail base
-      [3.1, -0.7],  // 16 tail mid
-      [2.9, 0.45],  // 17 tail tip curl
+      [-1.5, 2.1], [-1.1, 1.1], [0.0, 1.25], [1.1, 1.1], [1.5, 2.1],
+      [1.7, 0.7], [1.1, -0.3], [0.0, -0.55], [-1.1, -0.3], [-1.7, 0.7],
+      [-0.65, 0.55], [0.65, 0.55], [0.0, 0.1], [-1.3, -2.1], [1.2, -2.1],
+      [2.2, -1.6], [3.1, -0.7], [2.9, 0.45],
     ],
     edges: [
       [9, 0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9],
@@ -157,23 +348,11 @@ const CAT_STAR_PATTERNS = {
     brightIndices: [0, 4, 10, 11, 12, 17],
   },
 
-  // Leaping superhero cat mid-jump!
   leaping: {
     stars: [
-      [-2.5, 1.9],  // 0 left ear
-      [-1.9, 1.15], // 1 brow
-      [-1.2, 1.85], // 2 right ear
-      [-1.1, 0.75], // 3 neck back
-      [-2.3, 0.3],  // 4 nose
-      [-2.8, -0.8], // 5 reaching front paw
-      [-1.4, -0.4], // 6 chest
-      [0.4, 0.55],  // 7 arched back
-      [1.7, 0.05],  // 8 hip
-      [0.9, -1.0],  // 9 belly
-      [2.4, -1.35], // 10 trailing back paw
-      [2.6, 0.85],  // 11 flying cape/tail mid
-      [3.5, 1.65],  // 12 tail tip
-      [-1.85, 0.75],// 13 bright eye
+      [-2.5, 1.9], [-1.9, 1.15], [-1.2, 1.85], [-1.1, 0.75], [-2.3, 0.3],
+      [-2.8, -0.8], [-1.4, -0.4], [0.4, 0.55], [1.7, 0.05], [0.9, -1.0],
+      [2.4, -1.35], [2.6, 0.85], [3.5, 1.65], [-1.85, 0.75],
     ],
     edges: [
       [4, 0], [0, 1], [1, 2], [2, 3], [3, 7], [7, 8], [8, 11], [11, 12],
@@ -182,24 +361,11 @@ const CAT_STAR_PATTERNS = {
     brightIndices: [0, 2, 5, 12, 13],
   },
 
-  // Stargazing cat looking up at a bright star
   stargazing: {
     stars: [
-      [-1.5, 2.2],  // 0 ear left
-      [-0.7, 1.5],  // 1 crown
-      [0.0, 2.3],   // 2 ear right
-      [0.35, 1.2],  // 3 cheek
-      [-1.65, 1.1], // 4 snout
-      [-0.9, 0.45], // 5 chest
-      [0.8, 0.35],  // 6 back
-      [1.4, -1.0],  // 7 haunch
-      [-0.7, -1.7], // 8 front paw
-      [0.7, -1.7],  // 9 back paw
-      [2.3, -0.7],  // 10 tail curve 1
-      [2.9, 0.4],   // 11 tail curve 2
-      [2.4, 1.4],   // 12 tail tip
-      [-2.9, 2.3],  // 13 guiding shooting star!
-      [-0.85, 1.15],// 14 eye
+      [-1.5, 2.2], [-0.7, 1.5], [0.0, 2.3], [0.35, 1.2], [-1.65, 1.1],
+      [-0.9, 0.45], [0.8, 0.35], [1.4, -1.0], [-0.7, -1.7], [0.7, -1.7],
+      [2.3, -0.7], [2.9, 0.4], [2.4, 1.4], [-2.9, 2.3], [-0.85, 1.15],
     ],
     edges: [
       [4, 0], [0, 1], [1, 2], [2, 3], [3, 6], [6, 7], [7, 9], [9, 8], [8, 5], [5, 4],
@@ -208,51 +374,24 @@ const CAT_STAR_PATTERNS = {
     brightIndices: [0, 2, 12, 13, 14],
   },
 
-  // Winged Dragon-Rider Cat!
   winged: {
     stars: [
-      [-1.8, 1.85], // 0 ear left
-      [-1.2, 1.1],  // 1 forehead
-      [-0.6, 1.85], // 2 ear right
-      [-0.5, 0.6],  // 3 neck
-      [-2.0, 0.55], // 4 nose
-      [-1.4, -0.35],// 5 chest
-      [0.8, 0.45],  // 6 back
-      [1.6, -0.6],  // 7 hip
-      [-1.3, -1.65],// 8 front paw
-      [1.1, -1.65], // 9 back paw
-      [2.6, -0.25], // 10 tail mid
-      [3.3, 0.85],  // 11 tail tip
-      [0.2, 2.25],  // 12 starry wing peak 1
-      [1.5, 2.05],  // 13 starry wing peak 2
-      [1.9, 1.05],  // 14 wing trailing edge
-      [-1.35, 0.8], // 15 eye
+      [-1.8, 1.85], [-1.2, 1.1], [-0.6, 1.85], [-0.5, 0.6], [-2.0, 0.55],
+      [-1.4, -0.35], [0.8, 0.45], [1.6, -0.6], [-1.3, -1.65], [1.1, -1.65],
+      [2.6, -0.25], [3.3, 0.85], [0.2, 2.25], [1.5, 2.05], [1.9, 1.05], [-1.35, 0.8],
     ],
     edges: [
       [4, 0], [0, 1], [1, 2], [2, 3], [3, 6], [6, 7], [7, 9], [9, 8], [8, 5], [5, 4],
-      [7, 10], [10, 11],
-      [3, 12], [12, 13], [13, 14], [14, 6],
+      [7, 10], [10, 11], [3, 12], [12, 13], [13, 14], [14, 6],
     ],
     brightIndices: [0, 2, 11, 12, 13, 15],
   },
 
-  // Cozy sitting island-explorer cat in profile
   sitting: {
     stars: [
-      [-1.2, 2.2],  // 0 left ear
-      [-0.45, 1.45],// 1 crown
-      [0.25, 2.2],  // 2 right ear
-      [0.55, 1.15], // 3 cheek
-      [-1.45, 1.05],// 4 muzzle
-      [-0.85, 0.25],// 5 chest
-      [0.95, 0.15], // 6 back curve
-      [1.35, -1.2], // 7 haunch
-      [-0.95, -1.8],// 8 front paws
-      [0.65, -1.8], // 9 seated bottom
-      [2.25, -1.55],// 10 curled tail 1
-      [2.8, -0.55], // 11 curled tail 2
-      [2.2, 0.35],  // 12 tail tip
-      [-0.6, 1.1],  // 13 eye
+      [-1.2, 2.2], [-0.45, 1.45], [0.25, 2.2], [0.55, 1.15], [-1.45, 1.05],
+      [-0.85, 0.25], [0.95, 0.15], [1.35, -1.2], [-0.95, -1.8], [0.65, -1.8],
+      [2.25, -1.55], [2.8, -0.55], [2.2, 0.35], [-0.6, 1.1],
     ],
     edges: [
       [4, 0], [0, 1], [1, 2], [2, 3], [3, 6], [6, 7], [7, 9], [9, 8], [8, 5], [5, 4],
@@ -261,28 +400,74 @@ const CAT_STAR_PATTERNS = {
     brightIndices: [0, 2, 8, 12, 13],
   },
 
-  // Playful stretching / pouncing comic cat
   stretching: {
     stars: [
-      [-2.3, 1.2],  // 0 ear left
-      [-1.6, 0.65], // 1 brow
-      [-1.1, 1.3],  // 2 ear right
-      [-2.5, 0.15], // 3 nose
-      [-1.5, -0.6], // 4 low shoulders
-      [-2.9, -1.25],// 5 outstretched front paw
-      [0.2, 0.25],  // 6 swooping back
-      [1.55, 1.1],  // 7 high playful rump
-      [1.85, -1.15],// 8 tall back leg paw
-      [0.35, -0.75],// 9 belly
-      [2.25, 1.95], // 10 tall happy tail mid
-      [1.75, 2.65], // 11 happy tail hook!
-      [-1.8, 0.4],  // 12 eye
+      [-2.3, 1.2], [-1.6, 0.65], [-1.1, 1.3], [-2.5, 0.15], [-1.5, -0.6],
+      [-2.9, -1.25], [0.2, 0.25], [1.55, 1.1], [1.85, -1.15], [0.35, -0.75],
+      [2.25, 1.95], [1.75, 2.65], [-1.8, 0.4],
     ],
     edges: [
       [3, 0], [0, 1], [1, 2], [2, 6], [6, 7], [7, 8], [8, 9], [9, 4], [4, 5], [4, 3],
       [7, 10], [10, 11],
     ],
     brightIndices: [0, 2, 5, 11, 12],
+  },
+
+  // Rocket-pouncing adventurous cat
+  pouncing: {
+    stars: [
+      [-2.1, 2.1], [-1.4, 1.4], [-0.7, 2.15], [-0.55, 1.05], [-2.2, 0.95],
+      [-2.6, 0.0], [-1.2, 0.1], [0.6, 0.85], [1.8, -0.15], [0.5, -0.85],
+      [2.2, -1.45], [2.9, 0.55], [3.5, 1.35], [-1.5, 1.15],
+    ],
+    edges: [
+      [4, 0], [0, 1], [1, 2], [2, 3], [3, 7], [7, 8], [8, 10], [10, 9], [9, 6], [6, 5], [6, 4],
+      [8, 11], [11, 12],
+    ],
+    brightIndices: [0, 2, 5, 12, 13],
+  },
+
+  // Crowned / Unicorn-horned magical cat!
+  crowned: {
+    stars: [
+      [-1.4, 1.9], [-0.8, 1.1], [0.0, 2.65], [0.8, 1.1], [1.4, 1.9],
+      [1.55, 0.55], [0.95, -0.35], [-0.95, -0.35], [-1.55, 0.55],
+      [-0.55, 0.5], [0.55, 0.5], [-1.1, -1.95], [1.1, -1.95],
+      [2.1, -1.3], [2.8, -0.2], [2.4, 0.9],
+    ],
+    edges: [
+      [8, 0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8],
+      [7, 11], [11, 12], [12, 6], [12, 13], [13, 14], [14, 15],
+    ],
+    brightIndices: [0, 2, 4, 9, 10, 15],
+  },
+
+  // Balancing agile spy-cat walking a starbeam
+  balancing: {
+    stars: [
+      [-2.1, 1.9], [-1.45, 1.2], [-0.85, 1.9], [-0.7, 0.75], [-2.2, 0.75],
+      [-1.4, -0.25], [0.7, 0.3], [1.7, 0.1], [-1.35, -1.55], [0.0, -1.55],
+      [1.45, -1.55], [2.7, 0.9], [3.3, 1.85], [-1.5, 0.95],
+    ],
+    edges: [
+      [4, 0], [0, 1], [1, 2], [2, 3], [3, 6], [6, 7], [7, 10], [10, 9], [9, 8], [8, 5], [5, 4],
+      [7, 11], [11, 12],
+    ],
+    brightIndices: [0, 2, 8, 12, 13],
+  },
+
+  // Cozy curled cat with crescent tail
+  sleeping: {
+    stars: [
+      [-1.7, 1.6], [-1.0, 0.9], [-0.3, 1.6], [0.0, 0.65], [-1.95, 0.45],
+      [-1.3, -0.55], [0.9, 0.85], [2.05, 0.15], [1.9, -1.05], [0.35, -1.45],
+      [-1.2, -1.25], [1.1, -0.45], [-1.15, 0.55],
+    ],
+    edges: [
+      [4, 0], [0, 1], [1, 2], [2, 3], [3, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 5], [5, 4],
+      [9, 11],
+    ],
+    brightIndices: [0, 2, 7, 11, 12],
   },
 };
 
@@ -296,7 +481,6 @@ function createStarSpriteTexture(hexColor = "#ffe888") {
   const cx = size / 2;
   const cy = size / 2;
 
-  // Soft outer glow
   const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 60);
   glow.addColorStop(0, "#ffffff");
   glow.addColorStop(0.28, hexColor);
@@ -305,7 +489,6 @@ function createStarSpriteTexture(hexColor = "#ffe888") {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, size, size);
 
-  // Crisp 4-point star sparkle
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.moveTo(cx, cy - 42);
@@ -329,9 +512,9 @@ function createNebulaBackdropTexture(hexColor = "#8cb8ff") {
   const ctx = canvas.getContext("2d");
 
   const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 122);
-  grad.addColorStop(0, "rgba(28, 40, 88, 0.62)");
-  grad.addColorStop(0.55, hexColor + "38");
-  grad.addColorStop(1, "rgba(28, 40, 88, 0)");
+  grad.addColorStop(0, "rgba(22, 34, 78, 0.62)");
+  grad.addColorStop(0.55, hexColor + "36");
+  grad.addColorStop(1, "rgba(22, 34, 78, 0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -347,7 +530,7 @@ function createConstellationLabelSprite(constellationName, shortLabel, starColor
   const ctx = canvas.getContext("2d");
 
   const r = 30;
-  ctx.fillStyle = "rgba(20, 28, 56, 0.84)";
+  ctx.fillStyle = "rgba(18, 26, 54, 0.86)";
   ctx.strokeStyle = starColor;
   ctx.lineWidth = 5;
   ctx.beginPath();
@@ -366,12 +549,13 @@ function createConstellationLabelSprite(constellationName, shortLabel, starColor
 
   ctx.textAlign = "center";
   ctx.fillStyle = starColor;
-  ctx.font = "bold 28px Georgia, serif";
-  ctx.fillText(`✦ ${constellationName} ✦`, 256, 54);
+  ctx.font = "bold 26px Georgia, serif";
+  ctx.fillText(`✦ ${constellationName} ✦`, 256, 52);
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 32px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(`▶ ${shortLabel}`, 256, 98);
+  ctx.font = "bold 30px -apple-system, BlinkMacSystemFont, sans-serif";
+  const clipped = shortLabel.length > 26 ? shortLabel.slice(0, 24) + "…" : shortLabel;
+  ctx.fillText(`▶ ${clipped}`, 256, 97);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -382,16 +566,16 @@ function createConstellationLabelSprite(constellationName, shortLabel, starColor
     fog: false,
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(9.8, 2.55, 1);
+  sprite.scale.set(9.4, 2.45, 1);
   return sprite;
 }
 
 function createBackgroundTwinkleStars() {
-  const count = 420;
+  const count = 480;
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const theta = Math.random() * Math.PI * 2;
-    const phi = Math.random() * Math.PI * 0.44 + 0.08; // Upper sky hemisphere
+    const phi = Math.random() * Math.PI * 0.46 + 0.06;
     const r = 92 + Math.random() * 14;
     positions[i * 3] = Math.sin(theta) * Math.cos(phi) * r;
     positions[i * 3 + 1] = Math.sin(phi) * r;
@@ -407,7 +591,7 @@ function createBackgroundTwinkleStars() {
     color: "#fff8e4",
     size: 1.5,
     transparent: true,
-    opacity: 0.25, // Brightens dramatically in Starlight Sky mode!
+    opacity: 0.25,
     depthWrite: false,
     fog: false,
   });
@@ -428,16 +612,14 @@ export function buildCatConstellations(scene) {
     const pattern = CAT_STAR_PATTERNS[info.pose] || CAT_STAR_PATTERNS.curious;
     const group = new THREE.Group();
 
-    // Place in the sweeping upper sky dome facing the clearing center
     const x = Math.sin(info.azimuth) * Math.cos(info.elevation) * info.distance;
     const y = Math.sin(info.elevation) * info.distance + 4.5;
     const z = -Math.cos(info.azimuth) * Math.cos(info.elevation) * info.distance;
     group.position.set(x, y, z);
     group.lookAt(0, 2.2, 6);
 
-    const scale = 1.95;
+    const scale = 1.85;
 
-    // Soft dark-indigo celestial halo so golden stars pop even in sunny daylight!
     const nebulaTex = createNebulaBackdropTexture(info.nebulaColor);
     const nebulaSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -448,11 +630,10 @@ export function buildCatConstellations(scene) {
         fog: false,
       })
     );
-    nebulaSprite.scale.set(16.5, 13.5, 1);
+    nebulaSprite.scale.set(15.5, 12.8, 1);
     nebulaSprite.position.set(0.3, 0.3, -0.4);
     group.add(nebulaSprite);
 
-    // Glowing constellation lines forming the cat outline
     const linePoints = [];
     for (const [a, b] of pattern.edges) {
       const sa = pattern.stars[a];
@@ -472,7 +653,6 @@ export function buildCatConstellations(scene) {
     const lines = new THREE.LineSegments(lineGeo, lineMat);
     group.add(lines);
 
-    // Individual twinkling star sprites at every vertex
     const starTex = createStarSpriteTexture(info.starColor);
     const brightSet = new Set(pattern.brightIndices);
     const starSprites = [];
@@ -487,7 +667,7 @@ export function buildCatConstellations(scene) {
         fog: false,
       });
       const star = new THREE.Sprite(smat);
-      const baseSize = isBright ? 2.15 : 1.35;
+      const baseSize = isBright ? 2.05 : 1.3;
       star.scale.set(baseSize, baseSize, 1);
       star.position.set(sx * scale, sy * scale, 0.12);
       star.userData = { baseSize, phase: idx * 1.9 + sIdx * 0.85 };
@@ -495,20 +675,18 @@ export function buildCatConstellations(scene) {
       starSprites.push(star);
     });
 
-    // Crisp clickable banner underneath the cat constellation
     const labelSprite = createConstellationLabelSprite(
       info.constellationName,
       info.shortLabel,
       info.starColor
     );
-    labelSprite.position.set(0.2, -5.6, 0.2);
+    labelSprite.position.set(0.2, -5.3, 0.2);
     labelSprite.userData = { constellationId: info.id };
     group.add(labelSprite);
     clickTargets.push(labelSprite);
 
-    // Generous invisible clickable plane covering the whole constellation cat
     const hitPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(14.5, 11.5),
+      new THREE.PlaneGeometry(13.8, 10.8),
       new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
     );
     hitPlane.position.set(0.3, 0.1, 0.25);
@@ -543,36 +721,32 @@ export function buildCatConstellations(scene) {
 }
 
 export function animateCatConstellations(constellations, elapsed, delta, starlightAmount = 0) {
-  // Brighten background sky stars smoothly as dusk/starlight mode rises
-  constellations.bgStars.material.opacity = THREE.MathUtils.lerp(0.22, 0.95, starlightAmount);
+  constellations.bgStars.material.opacity = THREE.MathUtils.lerp(0.18, 0.96, starlightAmount);
 
   for (const g of constellations.constellationGroups) {
     const u = g.userData;
     const hoverBoost = u.hovered ? 1.24 : 1.0;
 
-    // Gentle celestial float
     g.position.y = u.baseY + Math.sin(elapsed * 0.7 + u.phase) * 0.35;
 
-    // Twinkle stars
     for (const s of u.starSprites) {
       const twinkle = 0.82 + Math.sin(elapsed * 2.8 + s.userData.phase) * 0.22;
       const sz = s.userData.baseSize * twinkle * hoverBoost * (1 + starlightAmount * 0.16);
       s.scale.set(sz, sz, 1);
     }
 
-    // Brighten lines & nebula halo on hover or in starlight sky
-    const targetLineOp = Math.min(1, (0.76 + starlightAmount * 0.24) * (u.hovered ? 1.25 : 1));
+    const targetLineOp = Math.min(1, (0.74 + starlightAmount * 0.26) * (u.hovered ? 1.25 : 1));
     u.lines.material.opacity = THREE.MathUtils.lerp(u.lines.material.opacity, targetLineOp, Math.min(1, delta * 8));
 
-    const targetNebOp = u.hovered ? 0.96 : THREE.MathUtils.lerp(0.74, 0.56, starlightAmount);
+    const targetNebOp = u.hovered ? 0.96 : THREE.MathUtils.lerp(0.72, 0.54, starlightAmount);
     u.nebulaSprite.material.opacity = THREE.MathUtils.lerp(
       u.nebulaSprite.material.opacity,
       targetNebOp,
       Math.min(1, delta * 8)
     );
 
-    const targetLabelScaleX = u.hovered ? 10.6 : 9.8;
-    const targetLabelScaleY = u.hovered ? 2.75 : 2.55;
+    const targetLabelScaleX = u.hovered ? 10.2 : 9.4;
+    const targetLabelScaleY = u.hovered ? 2.65 : 2.45;
     u.labelSprite.scale.x = THREE.MathUtils.lerp(u.labelSprite.scale.x, targetLabelScaleX, Math.min(1, delta * 10));
     u.labelSprite.scale.y = THREE.MathUtils.lerp(u.labelSprite.scale.y, targetLabelScaleY, Math.min(1, delta * 10));
   }
