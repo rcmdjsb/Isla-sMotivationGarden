@@ -1,5 +1,5 @@
 // Triple-layer persistence for Isla's Cat Clearing:
-// Saves cats, Paw Points, and Isla's Present Bag across:
+// Saves cats, Paw Points, Present Bag, Fish Food, Special Fish, Play Structures, Easter Eggs & Avatar across:
 // 1) Browser localStorage (instant, works on GitHub Pages & localhost)
 // 2) Browser IndexedDB mirror (durable backup even if localStorage is cleared separately)
 // 3) Local file cats_data.json via /api/cats (when running locally with server.py)
@@ -8,21 +8,54 @@ const STORAGE_KEY = "islas_cat_clearing_v1";
 const IDB_NAME = "islas_cat_clearing_db";
 const IDB_STORE = "garden_state";
 
+export const DEFAULT_AVATAR = {
+  skin: "#f6cfb0",
+  hairColor: "#69422b",
+  hairStyle: "bob",
+  outfitColor: "#528a74",
+  satchelColor: "#c95b5b",
+  headAccessory: "daisy",
+};
+
 function normalizeState(raw) {
   if (Array.isArray(raw)) {
-    return { version: 3, cats: raw, points: 0, bag: [], fishFood: 0, specialFish: [], structures: [], updatedAt: null };
+    return {
+      version: 4,
+      cats: raw,
+      points: 0,
+      bag: [],
+      fishFood: 0,
+      specialFish: [],
+      structures: [],
+      foundEggs: [],
+      avatar: { ...DEFAULT_AVATAR },
+      updatedAt: null,
+    };
   }
   if (!raw || typeof raw !== "object") {
-    return { version: 3, cats: [], points: 0, bag: [], fishFood: 0, specialFish: [], structures: [], updatedAt: null };
+    return {
+      version: 4,
+      cats: [],
+      points: 0,
+      bag: [],
+      fishFood: 0,
+      specialFish: [],
+      structures: [],
+      foundEggs: [],
+      avatar: { ...DEFAULT_AVATAR },
+      updatedAt: null,
+    };
   }
   return {
-    version: 3,
+    version: 4,
     cats: Array.isArray(raw.cats) ? raw.cats : [],
     points: typeof raw.points === "number" && Number.isFinite(raw.points) ? Math.max(0, Math.floor(raw.points)) : 0,
     bag: Array.isArray(raw.bag) ? raw.bag : [],
     fishFood: typeof raw.fishFood === "number" && Number.isFinite(raw.fishFood) ? Math.max(0, Math.floor(raw.fishFood)) : 0,
     specialFish: Array.isArray(raw.specialFish) ? raw.specialFish : [],
     structures: Array.isArray(raw.structures) ? raw.structures : [],
+    foundEggs: Array.isArray(raw.foundEggs) ? raw.foundEggs : [],
+    avatar: raw.avatar && typeof raw.avatar === "object" ? { ...DEFAULT_AVATAR, ...raw.avatar } : { ...DEFAULT_AVATAR },
     updatedAt: raw.updatedAt || null,
   };
 }
@@ -40,19 +73,7 @@ function readLocalState() {
 
 function writeLocalState(state) {
   try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        version: 3,
-        updatedAt: state.updatedAt || new Date().toISOString(),
-        cats: state.cats,
-        points: state.points,
-        bag: state.bag,
-        fishFood: state.fishFood || 0,
-        specialFish: state.specialFish || [],
-        structures: state.structures || [],
-      })
-    );
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.warn("Could not write localStorage:", err);
   }
@@ -107,19 +128,14 @@ function pickBestState(candidates) {
   const valid = candidates.filter(Boolean);
   if (valid.length === 0) return normalizeState(null);
 
-  // Sort newest updatedAt first
   valid.sort((a, b) => {
     const ta = Date.parse(a.updatedAt || 0) || 0;
     const tb = Date.parse(b.updatedAt || 0) || 0;
     return tb - ta;
   });
 
-  // If the newest state has an explicit timestamp, trust it as canonical (so deletions stick!).
-  // If none have updatedAt (legacy saves), union-merge cats.
   const newest = valid[0];
-  if (newest.updatedAt) {
-    return newest;
-  }
+  if (newest.updatedAt) return newest;
 
   const byId = new Map();
   for (const st of valid) {
@@ -127,10 +143,7 @@ function pickBestState(candidates) {
       if (c && c.id && !byId.has(c.id)) byId.set(c.id, c);
     }
   }
-  return normalizeState({
-    ...newest,
-    cats: Array.from(byId.values()),
-  });
+  return normalizeState({ ...newest, cats: Array.from(byId.values()) });
 }
 
 async function syncToServer(state) {
@@ -138,19 +151,10 @@ async function syncToServer(state) {
     await fetch("/api/cats", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        version: 3,
-        updatedAt: state.updatedAt || new Date().toISOString(),
-        cats: state.cats,
-        points: state.points,
-        bag: state.bag,
-        fishFood: state.fishFood || 0,
-        specialFish: state.specialFish || [],
-        structures: state.structures || [],
-      }),
+      body: JSON.stringify(state),
     });
   } catch {
-    // Ignore when running purely statically (e.g. GitHub Pages)
+    // Static mode (GitHub Pages)
   }
 }
 
@@ -168,12 +172,10 @@ export async function loadGardenState() {
       }
     }
   } catch {
-    // Static hosting (GitHub Pages) — localStorage + IndexedDB handle persistence
+    // Static hosting — localStorage + IndexedDB handle persistence
   }
 
   const best = pickBestState([localState, idbState, serverState]);
-
-  // Self-heal all layers so every storage backend stays in sync
   writeLocalState(best);
   await writeIdbState(best);
   if (serverState !== null && best.updatedAt !== serverState.updatedAt) {
@@ -197,13 +199,7 @@ export function exportGardenToFile(state) {
     {
       clearing: "Isla's Cat Clearing",
       exportedAt: new Date().toISOString(),
-      version: 3,
-      points: state.points || 0,
-      bag: state.bag || [],
-      fishFood: state.fishFood || 0,
-      specialFish: state.specialFish || [],
-      structures: state.structures || [],
-      cats: state.cats || [],
+      ...normalizeState(state),
     },
     null,
     2

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildMeadow, createIslaAvatar, getGroundHeight } from "./meadow.js";
+import { buildMeadow, createIslaAvatar, getGroundHeight, updateIslaAppearance } from "./meadow.js";
 import {
   animateAuntieCat,
   animateBookCat,
@@ -25,7 +25,9 @@ import {
   buildFishPond,
   getSpecialFishTier,
 } from "./pond.js";
-import { createPlayStructuresManager } from "./playStructures.js";
+import { STRUCTURE_SPOTS, createPlayStructuresManager } from "./playStructures.js";
+import { ISLA_EASTER_EGGS, buildEasterEggs } from "./easterEggs.js";
+import { PODCAST_STATIONS, buildPodcastStations } from "./podcasts.js";
 import {
   ACCESSORIES,
   AUNTIE_CAT_INTRO,
@@ -40,7 +42,7 @@ import {
   suggestCatName,
 } from "./readingData.js";
 import { POINTS_PER_BOOK, STORE_ITEMS, getStoreItem } from "./storeData.js";
-import { exportGardenToFile, loadGardenState, saveGardenState } from "./storage.js";
+import { DEFAULT_AVATAR, exportGardenToFile, loadGardenState, saveGardenState } from "./storage.js";
 import { meadowAudio } from "./audio.js";
 
 // =========================================================================
@@ -52,6 +54,8 @@ let presentBag = []; // array of itemIds saved for later gifting
 let fishFoodCount = 0;
 let specialFish = []; // unlocked every 10 books read!
 let unlockedStructures = []; // bought cat toys & unlocked play structures (cat wheel, catio, tower)
+let foundEggs = []; // hidden Isla lore Easter Egg animals discovered
+let avatarConfig = { ...DEFAULT_AVATAR };
 const catMeshes = new Map(); // id -> THREE.Group
 const floatingParticles = []; // hearts, treats & arrival sparkles
 
@@ -351,10 +355,12 @@ function sampleTimeAtmosphere(hour) {
 let currentLanternBase = 1.7;
 let lastTimeBadgeLabel = "";
 
-// Build Meadow World, Fish Pond, Play Structures Manager, Sky Cat Constellations, Momma Cat + Harp, and Isla's avatar
+// Build Meadow World, Fish Pond, Play Structures, Podcast Stations, Hidden Easter Eggs, Sky Constellations, Momma Cat, Auntie Juniper, and Isla
 const meadow = buildMeadow(scene);
 const pond = buildFishPond(scene);
 const playStructures = createPlayStructuresManager(scene, getGroundHeight);
+const podcastStations = buildPodcastStations(scene, getGroundHeight);
+const easterEggs = buildEasterEggs(scene, getGroundHeight);
 const constellations = buildCatConstellations(scene);
 const mommaCat = createMommaCatWithHarp();
 scene.add(mommaCat);
@@ -362,7 +368,7 @@ scene.add(mommaCat);
 const auntieCat = createAuntieCat();
 scene.add(auntieCat);
 
-const isla = createIslaAvatar();
+const isla = createIslaAvatar(avatarConfig);
 isla.position.set(0, 0, 10.2);
 isla.rotation.y = Math.PI;
 scene.add(isla);
@@ -378,6 +384,8 @@ async function persistAll() {
     fishFood: fishFoodCount,
     specialFish,
     structures: unlockedStructures,
+    foundEggs,
+    avatar: avatarConfig,
   });
 }
 
@@ -498,6 +506,9 @@ const dialogConstellation = document.getElementById("dialog-constellation");
 const dialogStore = document.getElementById("dialog-store");
 const dialogPond = document.getElementById("dialog-pond");
 const dialogAuntie = document.getElementById("dialog-auntie");
+const dialogEasterEgg = document.getElementById("dialog-easter-egg");
+const dialogAvatar = document.getElementById("dialog-avatar");
+const dialogPodcast = document.getElementById("dialog-podcast");
 
 const allDialogs = [
   dialogMomma,
@@ -508,6 +519,9 @@ const allDialogs = [
   dialogStore,
   dialogPond,
   dialogAuntie,
+  dialogEasterEgg,
+  dialogAvatar,
+  dialogPodcast,
 ];
 
 const proximityPrompt = document.getElementById("momma-proximity-prompt");
@@ -1124,7 +1138,7 @@ function openJournalDialog() {
   const top = document.createElement("div");
   top.className = "milestone-top";
   const left = document.createElement("span");
-  left.textContent = `${current.emoji} ${current.title} • ⭐ ${pawPoints} Paw Points`;
+  left.textContent = `${current.emoji} ${current.title} • ⭐ ${pawPoints} pts • 🥚 ${foundEggs.length}/${ISLA_EASTER_EGGS.length} Secrets`;
   const right = document.createElement("span");
   right.textContent = next
     ? `${cats.length} / ${next.books} books to "${next.title}"`
@@ -1206,6 +1220,8 @@ document.getElementById("btn-export-backup").addEventListener("click", () => {
     fishFood: fishFoodCount,
     specialFish,
     structures: unlockedStructures,
+    foundEggs,
+    avatar: avatarConfig,
   });
   showToast("💾 Saved a backup file of Isla's clearing!");
 });
@@ -1246,6 +1262,14 @@ document.getElementById("input-import-backup").addEventListener("change", async 
       const mergedStruct = new Set([...unlockedStructures, ...parsed.structures]);
       unlockedStructures = Array.from(mergedStruct);
       playStructures.sync(unlockedStructures);
+    }
+    if (Array.isArray(parsed.foundEggs)) {
+      foundEggs = Array.from(new Set([...foundEggs, ...parsed.foundEggs]));
+      easterEggs.markFound(foundEggs);
+    }
+    if (parsed.avatar && typeof parsed.avatar === "object") {
+      avatarConfig = { ...DEFAULT_AVATAR, ...parsed.avatar };
+      updateIslaAppearance(isla, avatarConfig);
     }
     await persistAll();
     syncAllCatsToScene();
@@ -1855,6 +1879,225 @@ document.getElementById("btn-auntie-log-book").addEventListener("click", () => {
   openBookDialog();
 });
 
+// =========================================================================
+// DIALOG 9: HIDDEN ISLA LORE EASTER EGGS (WOODLAND ANIMALS)
+// =========================================================================
+function renderEasterEggDialog(eggId) {
+  const egg = ISLA_EASTER_EGGS.find((e) => e.id === eggId) || ISLA_EASTER_EGGS[0];
+  document.getElementById("egg-animal-emoji").textContent = egg.animalEmoji;
+  document.getElementById("egg-badge").textContent = `✨ Secret Isla Lore • ${egg.badge}`;
+  document.getElementById("egg-story-title").textContent = egg.title;
+  document.getElementById("egg-animal-name").textContent = `Told by ${egg.animalName}`;
+  document.getElementById("egg-story-body").textContent = egg.story;
+  document.getElementById("egg-fun-fact").textContent = `🌟 Fun Fact: ${egg.funFact}`;
+
+  document.getElementById("egg-tracker-count").textContent =
+    `${foundEggs.length} / ${ISLA_EASTER_EGGS.length} Found`;
+
+  const listEl = document.getElementById("egg-tracker-list");
+  listEl.replaceChildren();
+  let nextHint = "";
+
+  for (const item of ISLA_EASTER_EGGS) {
+    const discovered = foundEggs.includes(item.id);
+    if (!discovered && !nextHint) nextHint = item.hint;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = discovered
+      ? item.id === egg.id
+        ? "egg-chip active"
+        : "egg-chip"
+      : "egg-chip locked";
+    chip.textContent = discovered ? `${item.animalEmoji} ${item.animalName.split(" ")[0]}` : "🥚 ???";
+    if (discovered) {
+      chip.addEventListener("click", () => renderEasterEggDialog(item.id));
+    }
+    listEl.appendChild(chip);
+  }
+
+  document.getElementById("egg-next-hint").textContent = nextHint
+    ? `🧭 Next Clue: ${nextHint}`
+    : "🎉 Amazing adventurer! You found all 6 hidden Isla secrets in the meadow!";
+}
+
+async function discoverEasterEgg(eggId) {
+  unlockAudioOnce();
+  walkTarget = null;
+  const egg = ISLA_EASTER_EGGS.find((e) => e.id === eggId);
+  if (!egg) return;
+
+  const mesh = easterEggs.hop(eggId);
+  const isFirstFind = !foundEggs.includes(eggId);
+
+  if (isFirstFind) {
+    foundEggs.push(eggId);
+    pawPoints += egg.bonusPoints || 15;
+    easterEggs.markFound(foundEggs);
+    await persistAll();
+    updateHudStats();
+    meadowAudio.playCelebrationGlissando();
+    if (mesh) spawnArrivalSparkles(mesh.position.x, mesh.position.y + 0.4, mesh.position.z);
+    showToast(`🥚 Secret Found! ${egg.animalEmoji} ${egg.animalName} gave you +${egg.bonusPoints} Paw Points! ⭐`);
+  } else {
+    meadowAudio.playStarChime();
+    if (mesh) spawnHeartBurst(mesh.position.x, mesh.position.y + 0.2, mesh.position.z);
+  }
+
+  renderEasterEggDialog(eggId);
+  if (!dialogEasterEgg.open) dialogEasterEgg.showModal();
+}
+
+// =========================================================================
+// DIALOG 10: CUSTOMIZE ISLA'S 3D AVATAR
+// =========================================================================
+const AVATAR_SKIN_TONES = ["#fde2c8", "#f6cfb0", "#e3b086", "#c68b5d", "#8d5938", "#5c3923"];
+const AVATAR_HAIR_COLORS = ["#69422b", "#2a2220", "#d9a752", "#b8552f", "#8a5e3c", "#8e6cc9"];
+const AVATAR_HAIR_STYLES = [
+  { id: "bob", label: "Cozy Bob" },
+  { id: "pigtails", label: "Twin Pigtails" },
+  { id: "ponytail", label: "High Ponytail" },
+  { id: "long", label: "Long Wavy" },
+];
+const AVATAR_OUTFITS = ["#528a74", "#c95b7a", "#4c86bf", "#d99b38", "#7d68ba", "#3a8f8c"];
+const AVATAR_SATCHELS = ["#c95b5b", "#e3a83b", "#4c7fb8", "#4e9c6c", "#d67aa8", "#6e4b32"];
+const AVATAR_HEAD_ACCS = [
+  { id: "daisy", label: "🌼 Daisy Clip" },
+  { id: "cat-ears", label: "🐱 Cat Ears" },
+  { id: "flower-crown", label: "🌸 Flower Crown" },
+  { id: "sunhat", label: "👒 Sunhat" },
+  { id: "tiara", label: "👑 Gold Tiara" },
+  { id: "none", label: "None" },
+];
+
+function renderAvatarCustomizer() {
+  const buildSwatches = (elId, colors, key) => {
+    const wrap = document.getElementById(elId);
+    wrap.replaceChildren();
+    for (const col of colors) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = avatarConfig[key] === col ? "color-swatch active" : "color-swatch";
+      btn.style.background = col;
+      btn.setAttribute("aria-label", col);
+      btn.addEventListener("click", async () => {
+        avatarConfig[key] = col;
+        updateIslaAppearance(isla, avatarConfig);
+        renderAvatarCustomizer();
+        await persistAll();
+      });
+      wrap.appendChild(btn);
+    }
+  };
+
+  const buildPills = (elId, options, key) => {
+    const wrap = document.getElementById(elId);
+    wrap.replaceChildren();
+    for (const opt of options) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = avatarConfig[key] === opt.id ? "choice-pill active" : "choice-pill";
+      btn.textContent = opt.label;
+      btn.addEventListener("click", async () => {
+        avatarConfig[key] = opt.id;
+        updateIslaAppearance(isla, avatarConfig);
+        renderAvatarCustomizer();
+        await persistAll();
+      });
+      wrap.appendChild(btn);
+    }
+  };
+
+  buildSwatches("avatar-skin-swatches", AVATAR_SKIN_TONES, "skin");
+  buildSwatches("avatar-hair-color-swatches", AVATAR_HAIR_COLORS, "hairColor");
+  buildPills("avatar-hair-style-pills", AVATAR_HAIR_STYLES, "hairStyle");
+  buildSwatches("avatar-outfit-swatches", AVATAR_OUTFITS, "outfitColor");
+  buildSwatches("avatar-satchel-swatches", AVATAR_SATCHELS, "satchelColor");
+  buildPills("avatar-acc-pills", AVATAR_HEAD_ACCS, "headAccessory");
+}
+
+function openAvatarDialog() {
+  unlockAudioOnce();
+  walkTarget = null;
+  renderAvatarCustomizer();
+  if (!dialogAvatar.open) dialogAvatar.showModal();
+}
+
+document.getElementById("btn-open-avatar").addEventListener("click", openAvatarDialog);
+
+// =========================================================================
+// DIALOG 11: MEADOW PODCAST STATIONS (GREEKING OUT & WOW IN THE WORLD)
+// =========================================================================
+const podcastTabsEl = document.getElementById("podcast-station-tabs");
+const podcastIframe = document.getElementById("podcast-player-iframe");
+const podcastEpisodesEl = document.getElementById("podcast-episodes-list");
+
+let activePodcastId = PODCAST_STATIONS[0].id;
+let activePodcastEpisodeIdx = 0;
+
+function renderPodcastStation(stationId, episodeIdx = 0) {
+  const station = PODCAST_STATIONS.find((s) => s.id === stationId) || PODCAST_STATIONS[0];
+  activePodcastId = station.id;
+  activePodcastEpisodeIdx = Math.max(0, Math.min(episodeIdx, station.episodes.length - 1));
+  const ep = station.episodes[activePodcastEpisodeIdx];
+
+  podcastTabsEl.querySelectorAll(".wisdom-tab").forEach((btn) => {
+    const active = btn.dataset.stationId === station.id;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+
+  document.getElementById("podcast-emoji").textContent = station.emoji;
+  document.getElementById("podcast-tagline").textContent = station.tagline;
+  document.getElementById("podcast-heading").textContent = `🎧 ${station.name}`;
+  document.getElementById("podcast-description").textContent = station.description;
+
+  podcastIframe.src = `https://www.youtube-nocookie.com/embed/${ep.youtubeId}?rel=0`;
+  podcastIframe.title = `${station.name} — ${ep.title}`;
+
+  const link = document.getElementById("podcast-channel-link");
+  link.href = station.channelUrl;
+  link.textContent = station.channelLabel;
+
+  podcastEpisodesEl.replaceChildren();
+  station.episodes.forEach((item, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = idx === activePodcastEpisodeIdx ? "podcast-ep-btn active" : "podcast-ep-btn";
+    const strong = document.createElement("strong");
+    strong.textContent = `${idx === activePodcastEpisodeIdx ? "▶ " : ""}${item.title}`;
+    const span = document.createElement("span");
+    span.textContent = item.meta;
+    btn.append(strong, span);
+    btn.addEventListener("click", () => renderPodcastStation(station.id, idx));
+    podcastEpisodesEl.appendChild(btn);
+  });
+}
+
+PODCAST_STATIONS.forEach((st) => {
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.className = "wisdom-tab";
+  tab.dataset.stationId = st.id;
+  tab.setAttribute("role", "tab");
+  tab.textContent = `${st.emoji} ${st.name}`;
+  tab.addEventListener("click", () => renderPodcastStation(st.id, 0));
+  podcastTabsEl.appendChild(tab);
+});
+
+function openPodcastDialog(stationId) {
+  unlockAudioOnce();
+  walkTarget = null;
+  meadowAudio.playStarChime();
+  window.setTimeout(() => meadowAudio.pauseForVideo(), 300);
+  renderPodcastStation(stationId, 0);
+  if (!dialogPodcast.open) dialogPodcast.showModal();
+}
+
+dialogPodcast.addEventListener("close", () => {
+  podcastIframe.src = "about:blank";
+  meadowAudio.resumeAfterVideo();
+});
+
 // Music mute toggle
 btnToggleMusic.addEventListener("click", () => {
   if (!audioInitialized) {
@@ -1891,6 +2134,8 @@ function getInteractiveTargets() {
     meadow.catStore.userData.nameTag,
     pond.hitBox,
     pond.nameTag,
+    ...podcastStations.hitboxes,
+    ...easterEggs.hitboxes,
     ...playStructures.getHitboxes(),
     ...constellations.clickTargets,
   ];
@@ -1966,6 +2211,14 @@ window.addEventListener("pointerup", (e) => {
     }
     if (hitData.isFishPond) {
       openPondDialog();
+      return;
+    }
+    if (hitData.podcastId) {
+      openPodcastDialog(hitData.podcastId);
+      return;
+    }
+    if (hitData.easterEggId) {
+      discoverEasterEgg(hitData.easterEggId);
       return;
     }
     if (hitData.structureId) {
@@ -2134,6 +2387,38 @@ function updateIslaMovement(delta) {
     isla.position.z = POND_CENTER.z + Math.sin(pa) * (POND_RADIUS + 0.5);
   }
 
+  // Smooth solid-obstacle collision resolution so Isla walks around trees, sign, rocks, bench, store, Auntie Juniper & structures!
+  const islaRadius = 0.42;
+  const dynamicObstacles = [
+    ...meadow.obstacles,
+    ...podcastStations.obstacles,
+    { x: auntieCat.position.x, z: auntieCat.position.z, r: 0.98 },
+  ];
+  for (const sid of unlockedStructures) {
+    const sp = STRUCTURE_SPOTS[sid];
+    if (!sp) continue;
+    const sr = sid === "struct-catio" ? 2.1 : sid.startsWith("struct-") ? 1.15 : 0.52;
+    dynamicObstacles.push({ x: sp.x, z: sp.z, r: sr });
+  }
+
+  for (let pass = 0; pass < 2; pass++) {
+    for (const obs of dynamicObstacles) {
+      const dx = isla.position.x - obs.x;
+      const dz = isla.position.z - obs.z;
+      const minDist = obs.r + islaRadius;
+      const dist = Math.hypot(dx, dz);
+      if (dist < minDist) {
+        const nx = dist > 0.0001 ? dx / dist : 1;
+        const nz = dist > 0.0001 ? dz / dist : 0;
+        isla.position.x = obs.x + nx * minDist;
+        isla.position.z = obs.z + nz * minDist;
+        if (walkTarget && Math.hypot(walkTarget.x - obs.x, walkTarget.z - obs.z) < minDist + 0.25) {
+          walkTarget = null;
+        }
+      }
+    }
+  }
+
   isla.position.y = getGroundHeight(isla.position.x, isla.position.z);
 
   const u = isla.userData;
@@ -2297,6 +2582,8 @@ function animate() {
   animateAuntieCat(auntieCat, elapsed, delta, isla.position);
   animateFishPond(pond, elapsed, delta);
   playStructures.animate(elapsed, delta);
+  podcastStations.animate(elapsed, delta);
+  easterEggs.animate(elapsed, delta, isla.position);
   animateCatConstellations(constellations, elapsed, delta, starBrightness);
 
   const catPondCallbacks = {
@@ -2438,8 +2725,12 @@ async function init() {
   fishFoodCount = saved.fishFood || 0;
   specialFish = saved.specialFish || [];
   unlockedStructures = saved.structures || [];
+  foundEggs = saved.foundEggs || [];
+  avatarConfig = { ...DEFAULT_AVATAR, ...(saved.avatar || {}) };
+  updateIslaAppearance(isla, avatarConfig);
   pond.syncSpecialFish(specialFish);
   playStructures.sync(unlockedStructures);
+  easterEggs.markFound(foundEggs);
   syncAllCatsToScene();
   animate();
 }

@@ -965,16 +965,16 @@ function createPollenMotes() {
   return points;
 }
 
-// Walkable storybook explorer avatar representing Isla
-export function createIslaAvatar() {
+// Walkable storybook explorer avatar representing Isla — fully customizable!
+export function createIslaAvatar(initialConfig = {}) {
   const group = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: "#f6cfb0", roughness: 0.72 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: "#69422b", roughness: 0.85 });
-  const dressMat = new THREE.MeshStandardMaterial({ color: "#528a74", roughness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: initialConfig.skin || "#f6cfb0", roughness: 0.72 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: initialConfig.hairColor || "#69422b", roughness: 0.85 });
+  const dressMat = new THREE.MeshStandardMaterial({ color: initialConfig.outfitColor || "#528a74", roughness: 0.8 });
   const sweaterMat = new THREE.MeshStandardMaterial({ color: "#f2e3c6", roughness: 0.82 });
   const bootMat = new THREE.MeshStandardMaterial({ color: "#6e462d", roughness: 0.85 });
-  const satchelMat = new THREE.MeshStandardMaterial({ color: "#c95b5b", roughness: 0.78 });
+  const satchelMat = new THREE.MeshStandardMaterial({ color: initialConfig.satchelColor || "#c95b5b", roughness: 0.78 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: "#282220", roughness: 0.3 });
 
   const bodyPivot = new THREE.Group();
@@ -1043,26 +1043,11 @@ export function createIslaAvatar() {
   headMesh.castShadow = true;
   head.add(headMesh);
 
-  // Hair cap + cozy bob
-  const hairTop = new THREE.Mesh(
-    new THREE.SphereGeometry(0.27, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    hairMat
-  );
-  hairTop.position.y = 0.02;
-  hairTop.castShadow = true;
-  head.add(hairTop);
-
-  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), hairMat);
-  hairBack.position.set(0, -0.05, -0.12);
-  head.add(hairBack);
-
-  // Daisy hairclip
-  const clip = new THREE.Mesh(
-    new THREE.SphereGeometry(0.06, 8, 8),
-    new THREE.MeshStandardMaterial({ color: "#ffe36e", roughness: 0.6 })
-  );
-  clip.position.set(0.2, 0.14, 0.12);
-  head.add(clip);
+  // Dynamic hair style slot & head accessory slot!
+  const hairSlot = new THREE.Group();
+  head.add(hairSlot);
+  const headAccSlot = new THREE.Group();
+  head.add(headAccSlot);
 
   // Eyes (facing +Z local forward)
   for (const sx of [-0.085, 0.085]) {
@@ -1089,10 +1074,128 @@ export function createIslaAvatar() {
     leftArm,
     rightArm,
     head,
+    hairSlot,
+    headAccSlot,
+    materials: { skinMat, hairMat, dressMat, satchelMat },
     walkCycle: 0,
   };
 
+  updateIslaAppearance(group, initialConfig);
   return group;
+}
+
+export function updateIslaAppearance(islaGroup, cfg = {}) {
+  const u = islaGroup.userData;
+  if (!u || !u.materials) return;
+
+  if (cfg.skin) u.materials.skinMat.color.set(cfg.skin);
+  if (cfg.hairColor) u.materials.hairMat.color.set(cfg.hairColor);
+  if (cfg.outfitColor) u.materials.dressMat.color.set(cfg.outfitColor);
+  if (cfg.satchelColor) u.materials.satchelMat.color.set(cfg.satchelColor);
+
+  const hairMat = u.materials.hairMat;
+  const hairStyle = cfg.hairStyle || "bob";
+  const headAcc = cfg.headAccessory || "daisy";
+
+  // Rebuild hairstyle cleanly
+  while (u.hairSlot.children.length > 0) u.hairSlot.remove(u.hairSlot.children[0]);
+
+  const hairTop = new THREE.Mesh(
+    new THREE.SphereGeometry(0.272, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    hairMat
+  );
+  hairTop.position.y = 0.02;
+  hairTop.castShadow = true;
+  u.hairSlot.add(hairTop);
+
+  if (hairStyle === "bob") {
+    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), hairMat);
+    hairBack.position.set(0, -0.05, -0.12);
+    u.hairSlot.add(hairBack);
+  } else if (hairStyle === "pigtails") {
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), hairMat);
+    back.position.set(0, -0.03, -0.12);
+    u.hairSlot.add(back);
+    for (const s of [-1, 1]) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), hairMat);
+      puff.position.set(s * 0.28, 0.06, -0.05);
+      puff.castShadow = true;
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.16, 6, 8), hairMat);
+      tail.position.set(s * 0.31, -0.09, -0.06);
+      tail.rotation.z = s * 0.18;
+      u.hairSlot.add(puff, tail);
+    }
+  } else if (hairStyle === "ponytail") {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), hairMat);
+    bun.position.set(0, 0.14, -0.24);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.24, 6, 8), hairMat);
+    tail.position.set(0, -0.04, -0.3);
+    tail.rotation.x = 0.28;
+    tail.castShadow = true;
+    u.hairSlot.add(bun, tail);
+  } else if (hairStyle === "long") {
+    const mane = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.34, 8, 12), hairMat);
+    mane.position.set(0, -0.18, -0.13);
+    mane.castShadow = true;
+    u.hairSlot.add(mane);
+  }
+
+  // Rebuild head accessory cleanly
+  while (u.headAccSlot.children.length > 0) u.headAccSlot.remove(u.headAccSlot.children[0]);
+
+  if (headAcc === "daisy") {
+    const clip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.062, 8, 8),
+      new THREE.MeshStandardMaterial({ color: "#ffe36e", roughness: 0.6 })
+    );
+    clip.position.set(0.2, 0.14, 0.12);
+    u.headAccSlot.add(clip);
+  } else if (headAcc === "cat-ears") {
+    const bandMat = new THREE.MeshStandardMaterial({ color: "#382c36", roughness: 0.65 });
+    const innerMat = new THREE.MeshStandardMaterial({ color: "#ff9ec4", roughness: 0.65 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.02, 8, 20, Math.PI), bandMat);
+    band.position.y = 0.05;
+    u.headAccSlot.add(band);
+    for (const s of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 4), bandMat);
+      ear.position.set(s * 0.16, 0.32, 0.02);
+      ear.rotation.z = -s * 0.24;
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.11, 4), innerMat);
+      inner.position.set(s * 0.16, 0.31, 0.052);
+      inner.rotation.z = -s * 0.24;
+      u.headAccSlot.add(ear, inner);
+    }
+  } else if (headAcc === "flower-crown") {
+    const cols = ["#fffef5", "#ffd966", "#ffa6c9", "#cbb2ff", "#98d8ff"];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const fl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.052, 8, 8),
+        new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.65 })
+      );
+      fl.position.set(Math.cos(a) * 0.24, 0.21, Math.sin(a) * 0.24);
+      u.headAccSlot.add(fl);
+    }
+  } else if (headAcc === "sunhat") {
+    const strawMat = new THREE.MeshStandardMaterial({ color: "#e8c67e", roughness: 0.85 });
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: "#d95d7a", roughness: 0.72 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.4, 0.03, 18), strawMat);
+    brim.position.y = 0.24;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.16, 14), strawMat);
+    crown.position.y = 0.33;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.022, 8, 18), ribbonMat);
+    rib.rotation.x = Math.PI / 2;
+    rib.position.y = 0.28;
+    u.headAccSlot.add(brim, crown, rib);
+  } else if (headAcc === "tiara") {
+    const goldMat = new THREE.MeshStandardMaterial({ color: "#f5c84c", metalness: 0.72, roughness: 0.24 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.02, 8, 18, Math.PI), goldMat);
+    band.rotation.x = -0.3;
+    band.position.set(0, 0.21, 0.08);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), goldMat);
+    star.position.set(0, 0.31, 0.16);
+    u.headAccSlot.add(band, star);
+  }
 }
 
 export function buildMeadow(scene) {
@@ -1124,6 +1227,21 @@ export function buildMeadow(scene) {
   // Central sanctuary dais + arch + lanterns + stepping stones
   const sanctuary = createCentralSanctuary();
   scene.add(sanctuary.group);
+
+  // Collect solid 2D obstacle colliders { x, z, r } so Isla walks smoothly around trees, sign, bench, store & rocks!
+  const obstacles = [
+    // Entrance wooden sign (two posts + wide board)
+    { x: -3.3, z: 10.6, r: 1.45 },
+    { x: -4.25, z: 10.95, r: 0.65 },
+    { x: -2.35, z: 10.25, r: 0.65 },
+    // Reading bench
+    { x: 6.8, z: 7.6, r: 1.38 },
+    // Cat Store booth
+    { x: 8.2, z: 1.6, r: 1.9 },
+    // Two sanctuary lantern poles
+    { x: -2.75, z: 2.05, r: 0.45 },
+    { x: 2.75, z: 2.05, r: 0.45 },
+  ];
 
   // Entrance sign ("Isla's Cat Clearing")
   const sign = createWoodenSign();
@@ -1176,6 +1294,7 @@ export function buildMeadow(scene) {
     t.position.set(tx, getGroundHeight(tx, tz) - 0.1, tz);
     t.rotation.y = (tx * 1.7 + tz) % (Math.PI * 2);
     scene.add(t);
+    obstacles.push({ x: tx, z: tz, r: 0.72 * sc });
   }
 
   // Mossy boulders & mushrooms
@@ -1195,6 +1314,7 @@ export function buildMeadow(scene) {
     rock.receiveShadow = true;
     scene.add(rock);
     scene.add(createMushroomCluster(bx + bs * 1.1, bz + 0.5));
+    obstacles.push({ x: bx, z: bz, r: bs * 1.18 });
   }
 
   // Wildflowers
@@ -1242,6 +1362,7 @@ export function buildMeadow(scene) {
     pollen,
     lanternLights: [...sanctuary.lanternLights, catStore.userData.shopLight],
     catStore,
+    obstacles,
     walkMarker,
   };
 }

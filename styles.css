@@ -1447,6 +1447,253 @@ textarea:focus-visible {
   color: var(--ink-muted);
 }
 
+/* ========================
+   ISLA LORE EASTER EGGS
+   ======================== */
+.egg-inner {
+  background: linear-gradient(180deg, #fffdf4 0%, #f9f3e2 100%);
+  border-color: #e6b85c;
+}
+
+.egg-avatar {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffe799, #ffd1dc);
+  border: 2px solid #e6a938;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+}
+
+.egg-speaker {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--sage-dark);
+}
+
+.egg-story-card {
+  background: #ffffff;
+  border: 2px solid #ecd9b5;
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.egg-story-card p {
+  margin: 0 0 10px;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: #3f3025;
+}
+
+.egg-fun-fact {
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #6b4710;
+}
+
+.egg-tracker-box {
+  background: var(--cream-soft);
+  border: 2px solid #e5d4b6;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.egg-tracker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.egg-tracker-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.egg-chip {
+  border: 1.5px solid #d6c3a3;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.egg-chip.locked {
+  opacity: 0.62;
+  background: #efe6d4;
+  cursor: default;
+}
+
+.egg-chip.active {
+  background: var(--sage);
+  color: #ffffff;
+  border-color: var(--sage-dark);
+}
+
+.egg-next-hint {
+  margin: 9px 0 0;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* ========================
+   ISLA AVATAR CUSTOMIZER
+   ======================== */
+.crest-avatar-btn {
+  margin-left: 4px;
+  padding: 5px 10px !important;
+  font-size: 0.78rem !important;
+}
+
+.avatar-customizer {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.avatar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.avatar-row label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.color-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(45, 34, 18, 0.2);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.color-swatch:hover {
+  transform: scale(1.1);
+}
+
+.color-swatch.active {
+  box-shadow: 0 0 0 3px var(--sage), 0 4px 10px rgba(45, 34, 18, 0.25);
+  transform: scale(1.12);
+}
+
+.pill-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice-pill {
+  border: 1.5px solid var(--parchment-border);
+  background: var(--cream-soft);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choice-pill.active {
+  background: var(--sage);
+  border-color: var(--sage-dark);
+  color: #ffffff;
+}
+
+/* ========================
+   MEADOW PODCAST STATIONS
+   ======================== */
+.podcast-inner {
+  background: linear-gradient(180deg, #fffdf8 0%, #f4f7fc 100%);
+  border-color: #b4c8e6;
+}
+
+.podcast-station-switcher {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-right: 34px;
+}
+
+.podcast-episodes-section {
+  margin-top: 12px;
+}
+
+.podcast-episodes-label {
+  display: block;
+  font-size: 0.86rem;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.podcast-episodes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+  max-height: 24vh;
+  overflow-y: auto;
+}
+
+.podcast-ep-btn {
+  text-align: left;
+  background: #ffffff;
+  border: 2px solid #dce3ee;
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.podcast-ep-btn:hover {
+  border-color: var(--sage);
+  transform: translateY(-1px);
+}
+
+.podcast-ep-btn.active {
+  border-color: var(--sage);
+  background: var(--sage-light);
+}
+
+.podcast-ep-btn strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.podcast-ep-btn span {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
 @keyframes dialogPop {
   from {
     opacity: 0;

@@ -25,6 +25,9 @@
         <h1>Isla's Cat Clearing</h1>
         <p class="crest-sub" id="milestone-subtitle">🌱 Meadow Newcomer</p>
       </div>
+      <button type="button" class="btn btn-cream btn-small crest-avatar-btn" id="btn-open-avatar" title="Customize Isla's Avatar">
+        🎨 Isla
+      </button>
     </div>
 
     <div class="hud-actions">
@@ -509,6 +512,128 @@
         <div class="spacer"></div>
         <button type="button" class="btn btn-cream" data-close>Back to Lakeside</button>
         <button type="button" class="btn btn-primary" id="btn-auntie-log-book">📖 Log a Book!</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 9: HIDDEN ISLA LORE EASTER EGG ANIMAL STORY
+       ========================================================= -->
+  <dialog id="dialog-easter-egg" class="story-dialog" aria-labelledby="egg-story-title">
+    <div class="dialog-inner egg-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="momma-header">
+        <div class="egg-avatar" id="egg-animal-emoji" aria-hidden="true">🦊</div>
+        <div>
+          <span class="eyebrow" id="egg-badge">✨ Secret Isla Lore Found!</span>
+          <h2 id="egg-story-title">The Story of Isla</h2>
+          <p class="egg-speaker" id="egg-animal-name">Told by Pip the Red Fox</p>
+        </div>
+      </div>
+
+      <div class="egg-story-card">
+        <p id="egg-story-body"></p>
+        <div class="egg-fun-fact" id="egg-fun-fact"></div>
+      </div>
+
+      <div class="egg-tracker-box">
+        <div class="egg-tracker-head">
+          <strong>🥚 Hidden Isla Secrets in the Meadow</strong>
+          <span id="egg-tracker-count">1 / 6 Found</span>
+        </div>
+        <div id="egg-tracker-list" class="egg-tracker-grid"></div>
+        <p class="egg-next-hint" id="egg-next-hint"></p>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-primary" data-close>Keep Exploring!</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 10: CUSTOMIZE ISLA'S 3D AVATAR
+       ========================================================= -->
+  <dialog id="dialog-avatar" class="story-dialog" aria-labelledby="avatar-heading">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+      <span class="eyebrow">Meadow Wardrobe</span>
+      <h2 id="avatar-heading">🎨 Customize Isla's Avatar</h2>
+      <p class="dialog-lead">Pick your favorite hair, outfit, satchel, and head accessory—changes appear right away in 3D and save automatically!</p>
+
+      <div class="avatar-customizer">
+        <div class="avatar-row">
+          <label>Skin Tone</label>
+          <div class="swatch-row" id="avatar-skin-swatches"></div>
+        </div>
+        <div class="avatar-row">
+          <label>Hair Color</label>
+          <div class="swatch-row" id="avatar-hair-color-swatches"></div>
+        </div>
+        <div class="avatar-row">
+          <label>Hair Style</label>
+          <div class="pill-choice-row" id="avatar-hair-style-pills"></div>
+        </div>
+        <div class="avatar-row">
+          <label>Outfit Color</label>
+          <div class="swatch-row" id="avatar-outfit-swatches"></div>
+        </div>
+        <div class="avatar-row">
+          <label>Book Satchel</label>
+          <div class="swatch-row" id="avatar-satchel-swatches"></div>
+        </div>
+        <div class="avatar-row">
+          <label>Head Accessory</label>
+          <div class="pill-choice-row" id="avatar-acc-pills"></div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-primary btn-lg" data-close>✨ Looks Great!</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 11: MEADOW PODCAST STATIONS (GREEKING OUT & WOW IN THE WORLD)
+       ========================================================= -->
+  <dialog id="dialog-podcast" class="story-dialog dialog-wide" aria-labelledby="podcast-heading">
+    <div class="dialog-inner podcast-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="podcast-station-switcher" id="podcast-station-tabs" role="tablist" aria-label="Podcast Stations"></div>
+
+      <div class="momma-header">
+        <div class="egg-avatar" id="podcast-emoji" aria-hidden="true">🏛️</div>
+        <div>
+          <span class="eyebrow" id="podcast-tagline">Meadow Podcast Listening Station</span>
+          <h2 id="podcast-heading">Greeking Out</h2>
+          <p class="dialog-lead store-lead" id="podcast-description"></p>
+        </div>
+      </div>
+
+      <div class="video-frame-wrap">
+        <iframe
+          id="podcast-player-iframe"
+          title="Podcast Episode Player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="podcast-episodes-section">
+        <strong class="podcast-episodes-label">🎧 Pick an Episode to Play:</strong>
+        <div id="podcast-episodes-list" class="podcast-episodes-list"></div>
+      </div>
+
+      <div class="dialog-footer">
+        <a id="podcast-channel-link" class="btn btn-cream btn-small" target="_blank" rel="noopener noreferrer">
+          More Episodes on YouTube ↗
+        </a>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-primary" data-close>Back to Meadow</button>
       </div>
     </div>
   </dialog>

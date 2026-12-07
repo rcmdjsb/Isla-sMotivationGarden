@@ -208,7 +208,7 @@ export const CAT_CONSTELLATIONS = [
   },
 
   // =========================================================================
-  // UPPER CELESTIAL RING (7 constellations staggered high across the dome)
+  // UPPER CELESTIAL RING (8 constellations staggered high across the dome)
   // =========================================================================
   {
     id: "warriors-into-the-wild",
@@ -231,6 +231,26 @@ export const CAT_CONSTELLATIONS = [
     pose: "pouncing",
   },
   {
+    id: "i-survived",
+    constellationName: "The Brave-Survivor Cat",
+    shortLabel: "I Survived Series",
+    bookTitle: "I Survived the Sinking of the Titanic, 1912",
+    bookAuthor: "Lauren Tarshis",
+    readingVibe: "Thrilling Historical Adventure • Chapter & Graphic Novels!",
+    adventureHook:
+      "Step right inside history's wildest moments—from escaping the Titanic and erupting volcanoes to shark attacks and epic storms—through the eyes of brave kids who survived!",
+    whyGreatForIsla:
+      "Edge-of-your-seat action, super short chapters, AND awesome full-color Graphic Novel editions—one of the #1 adventure series for 3rd graders!",
+    youtubeId: "q-xhxU85IK4",
+    videoTitle: "I Survived by Lauren Tarshis — Official Series Trailer (Scholastic)",
+    starColor: "#ff9e7a",
+    nebulaColor: "#e65c4f",
+    azimuth: 0.785,
+    elevation: 0.58,
+    distance: 58,
+    pose: "leaping",
+  },
+  {
     id: "cat-kid-comic",
     constellationName: "The Comic-Creator Cat",
     shortLabel: "Cat Kid Comic Club",
@@ -245,7 +265,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Cat Kid Comic Club by Dav Pilkey — Official Book Trailer (Scholastic)",
     starColor: "#ffc4a3",
     nebulaColor: "#ff8c9e",
-    azimuth: 0.9,
+    azimuth: 1.57,
     elevation: 0.58,
     distance: 58,
     pose: "stretching",
@@ -265,7 +285,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Unicorn Diaries #1: Bo's Magical New Friend — Official Scholastic Trailer",
     starColor: "#f7c2ff",
     nebulaColor: "#d47aff",
-    azimuth: 1.8,
+    azimuth: 2.355,
     elevation: 0.58,
     distance: 58,
     pose: "crowned",
@@ -285,7 +305,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "The Last Firehawk: The Ember Stone — Book Trailer",
     starColor: "#ffd07a",
     nebulaColor: "#ff7f50",
-    azimuth: 2.7,
+    azimuth: 3.14,
     elevation: 0.58,
     distance: 58,
     pose: "pouncing",
@@ -305,7 +325,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Dog Man — Official Planet Pilkey Book Trailer",
     starColor: "#9ee0ff",
     nebulaColor: "#4da3ff",
-    azimuth: -2.7,
+    azimuth: -2.355,
     elevation: 0.58,
     distance: 58,
     pose: "leaping",
@@ -325,7 +345,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Mia Mayhem Is a Superhero! — Library Book Talk",
     starColor: "#ffb3d9",
     nebulaColor: "#ff66a3",
-    azimuth: -1.8,
+    azimuth: -1.57,
     elevation: 0.58,
     distance: 58,
     pose: "balancing",
@@ -345,7 +365,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Mercy Watson to the Rescue — Book Trailer",
     starColor: "#fff099",
     nebulaColor: "#f2b84b",
-    azimuth: -0.9,
+    azimuth: -0.785,
     elevation: 0.58,
     distance: 58,
     pose: "sleeping",

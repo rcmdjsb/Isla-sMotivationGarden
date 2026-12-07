@@ -18,7 +18,7 @@ DATA_FILE = BASE_DIR / "cats_data.json"
 
 def load_saved_data():
     if not DATA_FILE.exists():
-        return {"cats": [], "points": 0, "bag": [], "fishFood": 0, "specialFish": [], "structures": [], "version": 3}
+        return {"cats": [], "points": 0, "bag": [], "fishFood": 0, "specialFish": [], "structures": [], "foundEggs": [], "avatar": None, "version": 4}
     try:
         with DATA_FILE.open("r", encoding="utf-8") as f:
             data = json.load(f)
@@ -28,11 +28,13 @@ def load_saved_data():
                 data.setdefault("fishFood", 0)
                 data.setdefault("specialFish", [])
                 data.setdefault("structures", [])
-                data.setdefault("version", 3)
+                data.setdefault("foundEggs", [])
+                data.setdefault("avatar", None)
+                data.setdefault("version", 4)
                 return data
     except (OSError, json.JSONDecodeError):
         pass
-    return {"cats": [], "points": 0, "bag": [], "fishFood": 0, "specialFish": [], "structures": [], "version": 3}
+    return {"cats": [], "points": 0, "bag": [], "fishFood": 0, "specialFish": [], "structures": [], "foundEggs": [], "avatar": None, "version": 4}
 
 
 def save_data(payload):
@@ -77,13 +79,15 @@ class ClearingHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_error(400, "Invalid cats payload")
                     return
                 save_data({
-                    "version": 3,
+                    "version": 4,
                     "cats": payload["cats"],
                     "points": int(payload.get("points", 0)),
                     "bag": payload.get("bag", []) if isinstance(payload.get("bag"), list) else [],
                     "fishFood": int(payload.get("fishFood", 0)),
                     "specialFish": payload.get("specialFish", []) if isinstance(payload.get("specialFish"), list) else [],
                     "structures": payload.get("structures", []) if isinstance(payload.get("structures"), list) else [],
+                    "foundEggs": payload.get("foundEggs", []) if isinstance(payload.get("foundEggs"), list) else [],
+                    "avatar": payload.get("avatar") if isinstance(payload.get("avatar"), dict) else None,
                     "updatedAt": payload.get("updatedAt"),
                 })
                 resp = json.dumps({"ok": True, "count": len(payload["cats"])}).encode("utf-8")
