@@ -7,6 +7,16 @@ export const MOMMA_CAT_INTRO = {
     "Welcome to your meadow, dear Isla. Pull up a patch of clover and listen to the harp for a moment...",
   invitation:
     "Every single time you finish a book, come right back here and tell me about it. The music of your story will call a brand-new, one-of-a-kind cat out of the sunlit grass to live in your clearing forever! You can walk up and click any cat anytime to remember its name and the book you read together.",
+  video: {
+    badge: "Watch Video",
+    icon: "🎬",
+    stat: "Kid-Friendly Reading Video",
+    headline: "Why Reading Is a Magical Superpower for Kids",
+    body: "Press play to watch a fun video with Momma Aurelia about how every book grows your brain, vocabulary, and imagination!",
+    youtubeId: "GhxZymArP4E",
+    title: "Benefits of Reading | Why is Reading Important for Children",
+    source: "No More Blank Pages Kids (YouTube)",
+  },
 };
 
 export const AUNTIE_CAT_INTRO = {
@@ -16,6 +26,16 @@ export const AUNTIE_CAT_INTRO = {
     "Well hello there, adventurous Isla! Come sit by the water with me for a spell. Do you know the greatest secret of every brave explorer and clever cat?",
   promise:
     "Focus is a real-life superpower—and reading is the very best way to train it! Every time you settle in with a story, you build a calmer, sharper, stronger mind. Plus, every 10 books you read lets you release a magical Special Fish right into our pond!",
+  video: {
+    badge: "Watch Video",
+    icon: "🎬",
+    stat: "Focus Superpower Story Video",
+    headline: "Focus Is My Superpower!",
+    body: "Press play beside the quiet pond to watch a story about turning focus into your very own superpower!",
+    youtubeId: "8r6XUM0ZOgE",
+    title: "Focus Is My Superpower — Children's Book Video by Alicia Ortego",
+    source: "Alicia Ortego (Official Author Channel on YouTube)",
+  },
 };
 
 export const FOCUS_SUPERPOWER_CARDS = [

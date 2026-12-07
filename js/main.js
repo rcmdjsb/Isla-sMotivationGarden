@@ -593,8 +593,48 @@ document.getElementById("momma-invitation-text").textContent =
   MOMMA_CAT_INTRO.invitation +
   ` Plus, every new cat earns you +${POINTS_PER_BOOK} Paw Points to spend at the Cat Store on hats, collars, capes, and special treats!`;
 
+function appendEmbeddedVideoCard(containerEl, videoInfo) {
+  const statPill = document.createElement("div");
+  statPill.className = "wisdom-stat-pill";
+  statPill.textContent = `${videoInfo.icon} ${videoInfo.stat}`;
+  containerEl.appendChild(statPill);
+
+  const heading = document.createElement("h3");
+  heading.textContent = videoInfo.headline;
+  containerEl.appendChild(heading);
+
+  const body = document.createElement("p");
+  body.textContent = videoInfo.body;
+  containerEl.appendChild(body);
+
+  const frameWrap = document.createElement("div");
+  frameWrap.className = "video-frame-wrap wisdom-video-wrap";
+  const iframe = document.createElement("iframe");
+  iframe.src = `https://www.youtube-nocookie.com/embed/${videoInfo.youtubeId}?rel=0`;
+  iframe.title = videoInfo.title;
+  iframe.allow =
+    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  iframe.allowFullscreen = true;
+  frameWrap.appendChild(iframe);
+  containerEl.appendChild(frameWrap);
+
+  const linkRow = document.createElement("div");
+  linkRow.className = "wisdom-video-footer";
+  const src = document.createElement("span");
+  src.className = "wisdom-source";
+  src.textContent = `Video: ${videoInfo.source}`;
+  const ytLink = document.createElement("a");
+  ytLink.href = `https://www.youtube.com/watch?v=${videoInfo.youtubeId}`;
+  ytLink.target = "_blank";
+  ytLink.rel = "noopener noreferrer";
+  ytLink.className = "btn btn-cream btn-small";
+  ytLink.textContent = "▶ Open on YouTube ↗";
+  linkRow.append(src, ytLink);
+  containerEl.appendChild(linkRow);
+}
+
 function renderWisdomCard(index) {
-  const card = READING_DATA_CARDS[index];
   wisdomTabsEl.querySelectorAll(".wisdom-tab").forEach((tab, i) => {
     const active = i === index;
     tab.classList.toggle("active", active);
@@ -602,6 +642,16 @@ function renderWisdomCard(index) {
   });
 
   wisdomCardEl.replaceChildren();
+
+  // Last tab is Momma Aurelia's Reading Video!
+  if (index === READING_DATA_CARDS.length) {
+    meadowAudio.pauseForVideo();
+    appendEmbeddedVideoCard(wisdomCardEl, MOMMA_CAT_INTRO.video);
+    return;
+  }
+
+  meadowAudio.resumeAfterVideo();
+  const card = READING_DATA_CARDS[index];
 
   const statPill = document.createElement("div");
   statPill.className = "wisdom-stat-pill";
@@ -664,12 +714,31 @@ READING_DATA_CARDS.forEach((card, idx) => {
   btn.addEventListener("click", () => renderWisdomCard(idx));
   wisdomTabsEl.appendChild(btn);
 });
+{
+  const vidBtn = document.createElement("button");
+  vidBtn.type = "button";
+  vidBtn.className = "wisdom-tab wisdom-tab-video";
+  vidBtn.setAttribute("role", "tab");
+  vidBtn.textContent = `${MOMMA_CAT_INTRO.video.icon} ${MOMMA_CAT_INTRO.video.badge}`;
+  vidBtn.addEventListener("click", () => renderWisdomCard(READING_DATA_CARDS.length));
+  wisdomTabsEl.appendChild(vidBtn);
+}
 renderWisdomCard(0);
+
+dialogMomma.addEventListener("close", () => {
+  // Stop video cleanly if video tab was open & resume harp music
+  const iframe = wisdomCardEl.querySelector("iframe");
+  if (iframe) iframe.src = "about:blank";
+  meadowAudio.resumeAfterVideo();
+});
 
 function openMommaDialog() {
   unlockAudioOnce();
   walkTarget = null;
-  if (!dialogMomma.open) dialogMomma.showModal();
+  if (!dialogMomma.open) {
+    renderWisdomCard(0);
+    dialogMomma.showModal();
+  }
 }
 
 document.getElementById("btn-open-momma").addEventListener("click", openMommaDialog);
@@ -1670,7 +1739,6 @@ document.getElementById("auntie-greeting-text").textContent = `"${AUNTIE_CAT_INT
 document.getElementById("auntie-promise-text").textContent = AUNTIE_CAT_INTRO.promise;
 
 function renderAuntieFocusCard(index) {
-  const card = FOCUS_SUPERPOWER_CARDS[index];
   auntieTabsEl.querySelectorAll(".wisdom-tab").forEach((tab, i) => {
     const active = i === index;
     tab.classList.toggle("active", active);
@@ -1678,6 +1746,16 @@ function renderAuntieFocusCard(index) {
   });
 
   auntieCardEl.replaceChildren();
+
+  // Last tab is Auntie Juniper's Focus Superpower Video!
+  if (index === FOCUS_SUPERPOWER_CARDS.length) {
+    meadowAudio.pauseForVideo();
+    appendEmbeddedVideoCard(auntieCardEl, AUNTIE_CAT_INTRO.video);
+    return;
+  }
+
+  meadowAudio.resumeAfterVideo();
+  const card = FOCUS_SUPERPOWER_CARDS[index];
 
   const statPill = document.createElement("div");
   statPill.className = "wisdom-stat-pill";
@@ -1740,13 +1818,31 @@ FOCUS_SUPERPOWER_CARDS.forEach((card, idx) => {
   btn.addEventListener("click", () => renderAuntieFocusCard(idx));
   auntieTabsEl.appendChild(btn);
 });
+{
+  const vidBtn = document.createElement("button");
+  vidBtn.type = "button";
+  vidBtn.className = "wisdom-tab wisdom-tab-video";
+  vidBtn.setAttribute("role", "tab");
+  vidBtn.textContent = `${AUNTIE_CAT_INTRO.video.icon} ${AUNTIE_CAT_INTRO.video.badge}`;
+  vidBtn.addEventListener("click", () => renderAuntieFocusCard(FOCUS_SUPERPOWER_CARDS.length));
+  auntieTabsEl.appendChild(vidBtn);
+}
 renderAuntieFocusCard(0);
+
+dialogAuntie.addEventListener("close", () => {
+  const iframe = auntieCardEl.querySelector("iframe");
+  if (iframe) iframe.src = "about:blank";
+  meadowAudio.resumeAfterVideo();
+});
 
 function openAuntieDialog() {
   unlockAudioOnce();
   walkTarget = null;
   meadowAudio.playStarChime();
-  if (!dialogAuntie.open) dialogAuntie.showModal();
+  if (!dialogAuntie.open) {
+    renderAuntieFocusCard(0);
+    dialogAuntie.showModal();
+  }
 }
 
 document.getElementById("btn-proximity-auntie").addEventListener("click", openAuntieDialog);

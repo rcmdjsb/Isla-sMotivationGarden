@@ -509,6 +509,25 @@ textarea:focus-visible {
   color: #fff;
 }
 
+.wisdom-tab-video {
+  background: var(--gold-soft);
+  border-color: #e6b85c;
+  color: #6b4308;
+}
+
+.wisdom-video-wrap {
+  margin-top: 8px;
+  margin-bottom: 10px;
+}
+
+.wisdom-video-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .wisdom-card {
   background: #ffffff;
   border: 2px solid #e7d7bc;
