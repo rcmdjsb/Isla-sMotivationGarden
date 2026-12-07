@@ -208,8 +208,28 @@ export const CAT_CONSTELLATIONS = [
   },
 
   // =========================================================================
-  // UPPER CELESTIAL RING (6 constellations staggered high across the dome)
+  // UPPER CELESTIAL RING (7 constellations staggered high across the dome)
   // =========================================================================
+  {
+    id: "warriors-into-the-wild",
+    constellationName: "The ThunderClan Cat",
+    shortLabel: "Warriors: Into the Wild",
+    bookTitle: "Warriors: Into the Wild",
+    bookAuthor: "Erin Hunter",
+    readingVibe: "Wild Cat Adventure • Also a Full-Color Graphic Novel!",
+    adventureHook:
+      "Rusty is a curious house cat who dreams of the wild forest beyond his fence—until he steps into the woods and joins ThunderClan, a brave clan of wild warrior cats!",
+    whyGreatForIsla:
+      "Epic wild-cat adventure full of bravery, secret clans, and friendship—and there's even a full-color Graphic Novel edition (The Prophecies Begin) that makes jumping right in super fun!",
+    youtubeId: "4dUeUWFWmro",
+    videoTitle: "WARRIORS Series by Erin Hunter — Official Book Trailer (HarperCollins)",
+    starColor: "#ffbe6b",
+    nebulaColor: "#e8683a",
+    azimuth: 0.0,
+    elevation: 0.57,
+    distance: 57,
+    pose: "pouncing",
+  },
   {
     id: "cat-kid-comic",
     constellationName: "The Comic-Creator Cat",
@@ -225,7 +245,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Cat Kid Comic Club by Dav Pilkey — Official Book Trailer (Scholastic)",
     starColor: "#ffc4a3",
     nebulaColor: "#ff8c9e",
-    azimuth: 0.0,
+    azimuth: 0.9,
     elevation: 0.58,
     distance: 58,
     pose: "stretching",
@@ -245,7 +265,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Unicorn Diaries #1: Bo's Magical New Friend — Official Scholastic Trailer",
     starColor: "#f7c2ff",
     nebulaColor: "#d47aff",
-    azimuth: 1.05,
+    azimuth: 1.8,
     elevation: 0.58,
     distance: 58,
     pose: "crowned",
@@ -265,7 +285,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "The Last Firehawk: The Ember Stone — Book Trailer",
     starColor: "#ffd07a",
     nebulaColor: "#ff7f50",
-    azimuth: 2.1,
+    azimuth: 2.7,
     elevation: 0.58,
     distance: 58,
     pose: "pouncing",
@@ -285,7 +305,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Dog Man — Official Planet Pilkey Book Trailer",
     starColor: "#9ee0ff",
     nebulaColor: "#4da3ff",
-    azimuth: 3.14,
+    azimuth: -2.7,
     elevation: 0.58,
     distance: 58,
     pose: "leaping",
@@ -305,7 +325,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Mia Mayhem Is a Superhero! — Library Book Talk",
     starColor: "#ffb3d9",
     nebulaColor: "#ff66a3",
-    azimuth: -2.1,
+    azimuth: -1.8,
     elevation: 0.58,
     distance: 58,
     pose: "balancing",
@@ -325,7 +345,7 @@ export const CAT_CONSTELLATIONS = [
     videoTitle: "Mercy Watson to the Rescue — Book Trailer",
     starColor: "#fff099",
     nebulaColor: "#f2b84b",
-    azimuth: -1.05,
+    azimuth: -0.9,
     elevation: 0.58,
     distance: 58,
     pose: "sleeping",

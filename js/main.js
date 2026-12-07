@@ -537,7 +537,7 @@ function setStarlightMode(enable) {
   focusOverride = null;
   if (enable) {
     meadowAudio.playStarChime();
-    showToast("✨ Look up & drag all around! Click any of the 16 Cat Constellations for a book video!");
+    showToast(`✨ Look up & drag all around! Click any of the ${CAT_CONSTELLATIONS.length} Cat Constellations for a book video!`);
   }
 }
 
