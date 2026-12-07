@@ -1,108 +1,197 @@
-// Dual persistence for Isla's Cat Clearing:
-// 1) Browser localStorage (always works, instant)
-// 2) Local server JSON file (/api/cats -> cats_data.json) when running via server.py
+// Triple-layer persistence for Isla's Cat Clearing:
+// Saves cats, Paw Points, and Isla's Present Bag across:
+// 1) Browser localStorage (instant, works on GitHub Pages & localhost)
+// 2) Browser IndexedDB mirror (durable backup even if localStorage is cleared separately)
+// 3) Local file cats_data.json via /api/cats (when running locally with server.py)
 
 const STORAGE_KEY = "islas_cat_clearing_v1";
+const IDB_NAME = "islas_cat_clearing_db";
+const IDB_STORE = "garden_state";
 
-function readLocal() {
+function normalizeState(raw) {
+  if (Array.isArray(raw)) {
+    return { version: 2, cats: raw, points: 0, bag: [], updatedAt: null };
+  }
+  if (!raw || typeof raw !== "object") {
+    return { version: 2, cats: [], points: 0, bag: [], updatedAt: null };
+  }
+  return {
+    version: 2,
+    cats: Array.isArray(raw.cats) ? raw.cats : [],
+    points: typeof raw.points === "number" && Number.isFinite(raw.points) ? Math.max(0, Math.floor(raw.points)) : 0,
+    bag: Array.isArray(raw.bag) ? raw.bag : [],
+    updatedAt: raw.updatedAt || null,
+  };
+}
+
+function readLocalState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed;
-    if (parsed && Array.isArray(parsed.cats)) return parsed.cats;
+    if (!raw) return null;
+    return normalizeState(JSON.parse(raw));
   } catch (err) {
     console.warn("Could not read localStorage:", err);
   }
-  return [];
+  return null;
 }
 
-function writeLocal(cats) {
+function writeLocalState(state) {
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), cats })
+      JSON.stringify({
+        version: 2,
+        updatedAt: state.updatedAt || new Date().toISOString(),
+        cats: state.cats,
+        points: state.points,
+        bag: state.bag,
+      })
     );
   } catch (err) {
     console.warn("Could not write localStorage:", err);
   }
 }
 
-function mergeCatLists(localCats, serverCats) {
-  const byId = new Map();
-  for (const cat of serverCats) {
-    if (cat && cat.id) byId.set(cat.id, cat);
-  }
-  for (const cat of localCats) {
-    if (!cat || !cat.id) continue;
-    const existing = byId.get(cat.id);
-    if (!existing) {
-      byId.set(cat.id, cat);
-    } else {
-      const localTime = Date.parse(cat.updatedAt || cat.createdAt || 0) || 0;
-      const serverTime = Date.parse(existing.updatedAt || existing.createdAt || 0) || 0;
-      if (localTime >= serverTime) byId.set(cat.id, cat);
-    }
-  }
-  return Array.from(byId.values()).sort((a, b) => {
-    const ta = Date.parse(a.createdAt || 0) || 0;
-    const tb = Date.parse(b.createdAt || 0) || 0;
-    return ta - tb;
+function openIdb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return resolve(null);
+    const req = window.indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
 }
 
-export async function loadCats() {
-  const localCats = readLocal();
-  let serverCats = null;
+async function readIdbState() {
+  try {
+    const db = await openIdb();
+    if (!db) return null;
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get("primary");
+      req.onsuccess = () => resolve(req.result ? normalizeState(req.result) : null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function writeIdbState(state) {
+  try {
+    const db = await openIdb();
+    if (!db) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(state, "primary");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // Ignore IDB errors in restricted environments
+  }
+}
+
+function pickBestState(candidates) {
+  const valid = candidates.filter(Boolean);
+  if (valid.length === 0) return normalizeState(null);
+
+  // Sort newest updatedAt first
+  valid.sort((a, b) => {
+    const ta = Date.parse(a.updatedAt || 0) || 0;
+    const tb = Date.parse(b.updatedAt || 0) || 0;
+    return tb - ta;
+  });
+
+  // If the newest state has an explicit timestamp, trust it as canonical (so deletions stick!).
+  // If none have updatedAt (legacy saves), union-merge cats.
+  const newest = valid[0];
+  if (newest.updatedAt) {
+    return newest;
+  }
+
+  const byId = new Map();
+  for (const st of valid) {
+    for (const c of st.cats) {
+      if (c && c.id && !byId.has(c.id)) byId.set(c.id, c);
+    }
+  }
+  return normalizeState({
+    ...newest,
+    cats: Array.from(byId.values()),
+  });
+}
+
+async function syncToServer(state) {
+  try {
+    await fetch("/api/cats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        version: 2,
+        updatedAt: state.updatedAt || new Date().toISOString(),
+        cats: state.cats,
+        points: state.points,
+        bag: state.bag,
+      }),
+    });
+  } catch {
+    // Ignore when running purely statically (e.g. GitHub Pages)
+  }
+}
+
+export async function loadGardenState() {
+  const localState = readLocalState();
+  const idbState = await readIdbState();
+  let serverState = null;
 
   try {
     const res = await fetch("/api/cats", { method: "GET", cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.cats)) {
-        serverCats = data.cats;
+        serverState = normalizeState(data);
       }
     }
   } catch {
-    // Static mode without server.py — localStorage handles persistence
+    // Static hosting (GitHub Pages) — localStorage + IndexedDB handle persistence
   }
 
-  if (serverCats !== null) {
-    const merged = mergeCatLists(localCats, serverCats);
-    writeLocal(merged);
-    if (merged.length !== serverCats.length) {
-      syncToServer(merged);
-    }
-    return merged;
+  const best = pickBestState([localState, idbState, serverState]);
+
+  // Self-heal all layers so every storage backend stays in sync
+  writeLocalState(best);
+  await writeIdbState(best);
+  if (serverState !== null && best.updatedAt !== serverState.updatedAt) {
+    await syncToServer(best);
   }
-
-  return localCats;
+  return best;
 }
 
-async function syncToServer(cats) {
-  try {
-    await fetch("/api/cats", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version: 1, cats }),
-    });
-  } catch {
-    // Ignore when running purely statically
-  }
+export async function saveGardenState(state) {
+  const normalized = normalizeState({
+    ...state,
+    updatedAt: new Date().toISOString(),
+  });
+  writeLocalState(normalized);
+  await writeIdbState(normalized);
+  await syncToServer(normalized);
 }
 
-export async function saveCats(cats) {
-  writeLocal(cats);
-  await syncToServer(cats);
-}
-
-export function exportCatsToFile(cats) {
+export function exportGardenToFile(state) {
   const payload = JSON.stringify(
     {
       clearing: "Isla's Cat Clearing",
       exportedAt: new Date().toISOString(),
-      version: 1,
-      cats,
+      version: 2,
+      points: state.points || 0,
+      bag: state.bag || [],
+      cats: state.cats || [],
     },
     null,
     2

@@ -117,6 +117,17 @@ body {
   justify-content: flex-end;
 }
 
+.hud-actions .btn {
+  padding: 8px 13px;
+  font-size: 0.84rem;
+}
+
+.hud-actions .btn-icon {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
 /* ========================
    BUTTONS
    ======================== */
@@ -179,6 +190,44 @@ textarea:focus-visible {
   color: #ffffff;
   border-color: var(--rose-dark);
   box-shadow: 0 6px 16px rgba(217, 98, 129, 0.3);
+}
+
+.btn-starlight {
+  background: linear-gradient(180deg, #2b3f7a, #1d2b57);
+  color: #fff6cf;
+  border-color: #88a4f0;
+  box-shadow: 0 6px 18px rgba(20, 32, 74, 0.34);
+}
+
+.btn-starlight:hover {
+  background: linear-gradient(180deg, #354d92, #25366c);
+}
+
+.btn-starlight.active {
+  background: linear-gradient(180deg, #f3c458, #df9e2e);
+  color: #2f200d;
+  border-color: #fff2b8;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #f5cb62, #e09f2a);
+  color: #2b1d0c;
+  border-color: #ffe399;
+  box-shadow: 0 6px 18px rgba(230, 169, 56, 0.35);
+}
+
+.btn-gold:hover {
+  background: linear-gradient(180deg, #fad678, #e8aa35);
+}
+
+.btn-starlight-ghost {
+  background: rgba(255, 255, 255, 0.09);
+  color: #dbe7ff;
+  border-color: rgba(164, 192, 255, 0.42);
+}
+
+.btn-starlight-ghost:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .btn-danger-ghost {
@@ -903,6 +952,347 @@ textarea:focus-visible {
 
 .file-label {
   cursor: pointer;
+}
+
+/* ========================
+   CONSTELLATION VIDEO MODAL
+   ======================== */
+.starlight-inner {
+  background: radial-gradient(circle at top right, #263973 0%, #151f40 62%, #101730 100%);
+  border: 2.5px solid #6e88cc;
+  color: #f6f4ee;
+  box-shadow: 0 18px 48px rgba(8, 12, 30, 0.62);
+}
+
+.starlight-close {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(180, 200, 255, 0.35);
+  color: #ffffff;
+}
+
+.starlight-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.constellation-nav-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-right: 34px;
+}
+
+.constellation-pill {
+  border: 1.5px solid rgba(168, 194, 255, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  color: #d6e4ff;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.constellation-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.constellation-pill.active {
+  background: #ffe37a;
+  color: #1c2442;
+  border-color: #fff3bc;
+}
+
+.constellation-header {
+  margin-bottom: 14px;
+}
+
+.star-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffe37a;
+  margin-bottom: 4px;
+}
+
+.starlight-inner h2 {
+  color: #ffffff;
+  margin: 0 0 3px;
+}
+
+.constellation-author {
+  margin: 0 0 8px;
+  color: #bfd0f5;
+  font-size: 0.94rem;
+}
+
+.vibe-badge {
+  display: inline-block;
+  background: rgba(255, 227, 122, 0.16);
+  border: 1px solid rgba(255, 227, 122, 0.45);
+  color: #ffea9c;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.video-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid rgba(168, 198, 255, 0.4);
+  background: #090d1f;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  margin-bottom: 14px;
+}
+
+.video-frame-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.constellation-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adventure-hook {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.96rem;
+  color: #edf2ff;
+}
+
+.isla-pick-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(154, 228, 186, 0.42);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: #dcffea;
+}
+
+.isla-pick-box strong {
+  color: #ffe37a;
+  margin-right: 4px;
+}
+
+.already-read-badge {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #9bf0ba;
+  background: rgba(75, 168, 110, 0.22);
+  border: 1px solid rgba(125, 224, 162, 0.45);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+/* ========================
+   PAW POINTS & CAT STORE
+   ======================== */
+.points-pill {
+  background: rgba(43, 29, 12, 0.14);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.store-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 30px;
+}
+
+.store-lead {
+  margin-bottom: 12px;
+}
+
+.store-balance-box {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #fff5cf, #ffe08a);
+  border: 2px solid #e6a938;
+  border-radius: 16px;
+  padding: 10px 16px;
+  text-align: center;
+  min-width: 118px;
+}
+
+.balance-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #82530d;
+}
+
+.balance-value {
+  display: block;
+  font-size: 1.32rem;
+  color: #38281d;
+  margin-top: 2px;
+}
+
+.store-recipient-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--cream-soft);
+  border: 2px solid #e5d4b6;
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.store-recipient-bar select {
+  flex: 1;
+  min-width: 190px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 2px solid var(--parchment-border);
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.store-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.store-item-card {
+  background: #ffffff;
+  border: 2px solid #e6d7bd;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.store-item-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.store-emoji-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--cream-soft);
+  border: 1.5px solid var(--parchment-border);
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  flex-shrink: 0;
+}
+
+.store-item-card h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.store-price-tag {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #9e650d;
+}
+
+.store-item-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.42;
+  color: var(--ink-muted);
+  flex: 1;
+}
+
+.store-buy-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.store-buy-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cat-gifts-panel {
+  margin-top: 12px;
+  background: var(--cream-soft);
+  border: 2px solid #e5d4b6;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.gifts-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.detail-bag-gifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.detail-bag-gifts:empty {
+  display: none;
+}
+
+.gift-chip-btn {
+  border: 1.5px solid var(--parchment-border);
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gift-chip-btn:hover {
+  border-color: var(--sage);
+  background: var(--sage-light);
 }
 
 @keyframes dialogPop {

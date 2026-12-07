@@ -24,24 +24,28 @@ function createNoteSprite(symbol = "♪", color = "#ffe47a") {
 }
 
 export function createHeartSprite() {
+  return createEmojiSprite("♥", "#ff6b96", "rgba(255, 110, 150, 0.7)");
+}
+
+export function createEmojiSprite(symbol = "🐟", color = "#ffe57f", glow = "rgba(255, 210, 90, 0.75)") {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, 128, 128);
-  ctx.shadowColor = "rgba(255, 110, 150, 0.7)";
+  ctx.shadowColor = glow;
   ctx.shadowBlur = 14;
-  ctx.fillStyle = "#ff6b96";
-  ctx.font = "76px sans-serif";
+  ctx.fillStyle = color;
+  ctx.font = "72px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("♥", 64, 68);
+  ctx.fillText(symbol, 64, 68);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(0.42, 0.42, 1);
+  sprite.scale.set(0.46, 0.46, 1);
   return sprite;
 }
 
@@ -542,86 +546,193 @@ export function animateMommaCat(mommaCat, elapsed, delta, islaPos, celebrationBo
 // =========================================================================
 // PROCEDURAL 3D MEADOW CATS (ONE CREATED FOR EVERY BOOK ISLA READS!)
 // =========================================================================
-function addCatAccessory(head, neckY, accessoryId, accentColor) {
-  if (!accessoryId || accessoryId === "none") return;
+function resolveCatSlots(catRecord) {
+  const legacy = catRecord.traits?.accessoryId;
+  let hat = catRecord.equippedHat;
+  let collar = catRecord.equippedCollar;
 
-  const accentMat = new THREE.MeshStandardMaterial({ color: accentColor || "#d95d67", roughness: 0.72 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: "#f0c654", metalness: 0.65, roughness: 0.28 });
+  // Map starter procedural accessory into hat/collar slots when none explicitly chosen yet
+  if (hat === undefined) {
+    if (legacy === "flower-crown") hat = "hat-flower-crown";
+    else if (legacy === "glasses") hat = "hat-glasses";
+    else if (legacy === "wizard-hat") hat = "hat-wizard";
+    else if (legacy === "leaf-sprout") hat = "hat-sprout";
+    else hat = null;
+  }
+  if (collar === undefined) {
+    if (legacy === "scarf") collar = "collar-scarf";
+    else if (legacy === "bowtie") collar = "collar-bowtie";
+    else if (legacy === "bell-collar") collar = "collar-bell";
+    else collar = null;
+  }
+  return { hat, collar };
+}
 
-  if (accessoryId === "glasses") {
-    buildSpectacles(head, 0.02, 0.285, 0.85);
-  } else if (accessoryId === "flower-crown") {
-    const crown = new THREE.Group();
+function buildHatMesh(hatId, accentColor) {
+  if (!hatId) return null;
+  const group = new THREE.Group();
+  const goldMat = new THREE.MeshStandardMaterial({ color: "#f2c144", metalness: 0.68, roughness: 0.25 });
+
+  if (hatId === "hat-glasses") {
+    buildSpectacles(group, 0.02, 0.285, 0.85);
+  } else if (hatId === "hat-flower-crown") {
     const petalColors = ["#fffef5", "#ffd966", "#ffa6c9", "#cbb2ff", "#98d8ff"];
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
       const bloom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.052, 8, 8),
+        new THREE.SphereGeometry(0.055, 8, 8),
         new THREE.MeshStandardMaterial({ color: petalColors[i % petalColors.length], roughness: 0.65 })
       );
-      bloom.position.set(Math.cos(a) * 0.17, 0.24, Math.sin(a) * 0.15);
-      crown.add(bloom);
+      bloom.position.set(Math.cos(a) * 0.175, 0.24, Math.sin(a) * 0.155);
+      group.add(bloom);
     }
-    head.add(crown);
-  } else if (accessoryId === "wizard-hat") {
-    const hat = new THREE.Group();
-    hat.position.set(0, 0.25, -0.02);
-    hat.rotation.z = -0.14;
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 16), accentMat);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.34, 14), accentMat);
-    cone.position.y = 0.18;
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 8, 16), goldMat);
+  } else if (hatId === "hat-wizard") {
+    const hatMat = new THREE.MeshStandardMaterial({ color: accentColor || "#6b5bc2", roughness: 0.7 });
+    group.position.set(0, 0.25, -0.02);
+    group.rotation.z = -0.14;
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 16), hatMat);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.155, 0.36, 14), hatMat);
+    cone.position.y = 0.19;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.019, 8, 16), goldMat);
     band.rotation.x = Math.PI / 2;
     band.position.y = 0.03;
-    hat.add(brim, cone, band);
-    head.add(hat);
-  } else if (accessoryId === "leaf-sprout") {
-    const sprout = new THREE.Group();
-    sprout.position.set(0, 0.26, 0.02);
+    group.add(brim, cone, band);
+  } else if (hatId === "hat-royal-crown") {
+    group.position.set(0, 0.25, 0.01);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.135, 0.13, 12), goldMat);
+    base.position.y = 0.06;
+    group.add(base);
+    const gemColors = ["#e84a6f", "#3fd488", "#4fa8ff", "#ff85b3", "#64d8cb"];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.1, 4), goldMat);
+      spike.position.set(Math.cos(a) * 0.14, 0.155, Math.sin(a) * 0.14);
+      const gem = new THREE.Mesh(
+        new THREE.SphereGeometry(0.026, 8, 8),
+        new THREE.MeshStandardMaterial({
+          color: gemColors[i % gemColors.length],
+          emissive: gemColors[i % gemColors.length],
+          emissiveIntensity: 0.35,
+          roughness: 0.2,
+        })
+      );
+      gem.position.set(Math.cos(a) * 0.155, 0.07, Math.sin(a) * 0.155);
+      group.add(spike, gem);
+    }
+  } else if (hatId === "hat-explorer") {
+    const tanMat = new THREE.MeshStandardMaterial({ color: "#b8824c", roughness: 0.85 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: "#5e3b22", roughness: 0.82 });
+    const featherMat = new THREE.MeshStandardMaterial({ color: "#e35d6a", roughness: 0.65 });
+    group.position.set(0, 0.24, 0);
+    group.rotation.x = -0.08;
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.29, 0.03, 18), tanMat);
+    brim.scale.set(1.12, 1, 0.94);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.16, 14), tanMat);
+    crown.position.y = 0.09;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.02, 8, 16), bandMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 0.035;
+    const feather = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.2, 6), featherMat);
+    feather.position.set(0.15, 0.14, -0.02);
+    feather.rotation.z = -0.45;
+    group.add(brim, crown, band, feather);
+  } else if (hatId === "hat-sprout") {
+    group.position.set(0, 0.26, 0.02);
     const leafMat = new THREE.MeshStandardMaterial({ color: "#58b853", roughness: 0.65 });
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.14, 6), leafMat);
     stem.position.y = 0.06;
-    sprout.add(stem);
+    group.add(stem);
     for (const s of [-1, 1]) {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), leafMat);
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), leafMat);
       leaf.scale.set(1.4, 0.35, 0.85);
       leaf.position.set(s * 0.075, 0.13, 0);
       leaf.rotation.z = s * 0.38;
-      sprout.add(leaf);
+      group.add(leaf);
     }
-    head.add(sprout);
-  } else if (accessoryId === "scarf") {
-    const scarf = new THREE.Group();
-    scarf.position.set(0, neckY, -0.02);
-    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 8, 18), accentMat);
-    wrap.rotation.x = Math.PI / 2;
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.045), accentMat);
-    tail.position.set(0.13, -0.1, 0.14);
-    tail.rotation.z = -0.25;
-    scarf.add(wrap, tail);
-    head.parent.add(scarf);
-  } else if (accessoryId === "bowtie") {
-    const bow = new THREE.Group();
-    bow.position.set(0, neckY - 0.02, 0.21);
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), accentMat);
-    bow.add(knot);
-    for (const s of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.11, 4), accentMat);
-      wing.rotation.z = s * (Math.PI / 2);
-      wing.position.x = s * 0.06;
-      bow.add(wing);
-    }
-    head.parent.add(bow);
-  } else if (accessoryId === "bell-collar") {
-    const collar = new THREE.Group();
-    collar.position.set(0, neckY, -0.01);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.028, 8, 18), accentMat);
-    band.rotation.x = Math.PI / 2;
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), goldMat);
-    bell.position.set(0, -0.05, 0.2);
-    collar.add(band, bell);
-    head.parent.add(collar);
+  } else {
+    return null;
   }
+  return group;
+}
+
+function buildCollarMesh(collarId, neckY, accentColor) {
+  if (!collarId) return null;
+  const group = new THREE.Group();
+  const goldMat = new THREE.MeshStandardMaterial({ color: "#f2c654", metalness: 0.68, roughness: 0.26 });
+
+  if (collarId === "collar-scarf") {
+    const mat = new THREE.MeshStandardMaterial({ color: "#d96b43", roughness: 0.8 });
+    group.position.set(0, neckY, 0.16);
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.062, 8, 18), mat);
+    wrap.rotation.x = Math.PI / 2;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.05), mat);
+    tail.position.set(0.14, -0.1, 0.14);
+    tail.rotation.z = -0.25;
+    group.add(wrap, tail);
+  } else if (collarId === "collar-bowtie") {
+    const mat = new THREE.MeshStandardMaterial({ color: accentColor || "#d95d7a", roughness: 0.7 });
+    group.position.set(0, neckY - 0.02, 0.36);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), mat);
+    group.add(knot);
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 4), mat);
+      wing.rotation.z = s * (Math.PI / 2);
+      wing.position.x = s * 0.065;
+      group.add(wing);
+    }
+  } else if (collarId === "collar-bell") {
+    const mat = new THREE.MeshStandardMaterial({ color: "#3f9c8f", roughness: 0.72 });
+    group.position.set(0, neckY, 0.18);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.032, 8, 18), mat);
+    band.rotation.x = Math.PI / 2;
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), goldMat);
+    bell.position.set(0, -0.055, 0.2);
+    group.add(band, bell);
+  } else if (collarId === "collar-cape") {
+    const capeMat = new THREE.MeshStandardMaterial({
+      color: "#334fa6",
+      emissive: "#1a2860",
+      emissiveIntensity: 0.22,
+      roughness: 0.65,
+      side: THREE.DoubleSide,
+    });
+    // Neck clasp + draped hero cape flowing across the cat's back!
+    const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), goldMat);
+    clasp.position.set(0, neckY - 0.01, 0.36);
+    group.add(clasp);
+
+    const neckBand = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.024, 8, 18), goldMat);
+    neckBand.rotation.x = Math.PI / 2;
+    neckBand.position.set(0, neckY, 0.17);
+    group.add(neckBand);
+
+    const capePanel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 0.56, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76), capeMat);
+    capePanel.rotation.x = Math.PI * 0.48;
+    capePanel.position.set(0, 0.56, -0.08);
+    capePanel.castShadow = true;
+    group.add(capePanel);
+  } else {
+    return null;
+  }
+  return group;
+}
+
+export function refreshCatEquipment(catMesh, catRecord) {
+  const u = catMesh.userData;
+  if (!u || !u.hatSlot || !u.collarSlot) return;
+
+  // Clear previous equipped meshes cleanly
+  while (u.hatSlot.children.length > 0) u.hatSlot.remove(u.hatSlot.children[0]);
+  while (u.collarSlot.children.length > 0) u.collarSlot.remove(u.collarSlot.children[0]);
+
+  const { hat, collar } = resolveCatSlots(catRecord);
+  const accent = catRecord.traits?.accentColor;
+
+  const hatMesh = buildHatMesh(hat, accent);
+  if (hatMesh) u.hatSlot.add(hatMesh);
+
+  const collarMesh = buildCollarMesh(collar, 0.57, accent);
+  if (collarMesh) u.collarSlot.add(collarMesh);
 }
 
 export function createBookCat(catRecord) {
@@ -779,8 +890,11 @@ export function createBookCat(catRecord) {
   buildWhiskers(head, -0.06, 0.23, 0.12);
   bodyGroup.add(head);
 
-  // Add unique accessory (crown, scarf, glasses, bowtie, wizard hat, bell, sprout)
-  addCatAccessory(head, 0.57, traits.accessoryId, traits.accentColor);
+  // Dynamic equipment slots so Isla can gift & swap hats and collars from the Cat Store!
+  const hatSlot = new THREE.Group();
+  head.add(hatSlot);
+  const collarSlot = new THREE.Group();
+  bodyGroup.add(collarSlot);
 
   // Expressive upright curved tail
   const tailPivot = new THREE.Group();
@@ -836,6 +950,8 @@ export function createBookCat(catRecord) {
     record: catRecord,
     bodyGroup,
     head,
+    hatSlot,
+    collarSlot,
     legs,
     tailPivot,
     eyes,
@@ -854,6 +970,7 @@ export function createBookCat(catRecord) {
     swaySeed: Math.random() * 10,
   };
 
+  refreshCatEquipment(root, catRecord);
   return root;
 }
 
@@ -994,9 +1111,10 @@ export function computeCatMeadowPosition(existingCats) {
     const x = Math.cos(angle) * clampedR;
     const z = Math.sin(angle) * clampedR;
 
-    // Avoid standing right on the front stepping-stone path or the reading bench
+    // Avoid standing right on the front stepping-stone path, reading bench, sign, or Cat Store
     if (Math.abs(x) < 2.2 && z > 3.5 && z < 14.5) continue;
     if (Math.hypot(x - 6.8, z - 7.6) < 2.4) continue;
+    if (Math.hypot(x - 8.2, z - 1.6) < 3.2) continue;
     if (Math.hypot(x + 3.3, z - 10.6) < 2.3) continue;
 
     // Ensure comfortable spacing from existing cats

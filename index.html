@@ -31,6 +31,12 @@
       <button type="button" class="btn btn-primary" id="btn-open-log-book">
         <span aria-hidden="true">📖</span> Add a Book
       </button>
+      <button type="button" class="btn btn-gold" id="btn-open-store" title="Spend Paw Points at the Cat Store">
+        <span aria-hidden="true">🛍️</span> Cat Store <span class="points-pill" id="hud-points-label">⭐ 0</span>
+      </button>
+      <button type="button" class="btn btn-starlight" id="btn-toggle-sky" title="Look up at the Cat Constellations">
+        <span aria-hidden="true">✨</span> <span id="sky-toggle-label">Sky Books</span>
+      </button>
       <button type="button" class="btn btn-cream" id="btn-open-momma">
         <span aria-hidden="true">🎵</span> Momma Aurelia
       </button>
@@ -57,11 +63,11 @@
   <!-- Bottom Controls Pill -->
   <footer class="hud-bottom">
     <div class="controls-hint">
-      <span><strong>Walk:</strong> WASD / Arrow Keys or Click the Grass</span>
+      <span><strong>Walk:</strong> WASD / Arrows or Click Grass</span>
       <span class="dot" aria-hidden="true">•</span>
-      <span><strong>Look Around:</strong> Drag</span>
+      <span><strong>Look Around / Up:</strong> Drag</span>
       <span class="dot" aria-hidden="true">•</span>
-      <span><strong>Meet a Cat:</strong> Click any Cat</span>
+      <span><strong>Explore:</strong> Click Cats &amp; Sky Constellations</span>
     </div>
   </footer>
 
@@ -229,8 +235,17 @@
           <p class="book-date" id="detail-book-date"></p>
         </div>
 
+        <div class="cat-gifts-panel" id="detail-gifts-panel">
+          <div class="gifts-status-row">
+            <span id="detail-wearing-summary">🎩 Starter Look</span>
+            <span id="detail-treats-summary">🐟 0 Treats Enjoyed</span>
+          </div>
+          <div id="detail-bag-gifts" class="detail-bag-gifts"></div>
+        </div>
+
         <div class="dialog-footer detail-actions">
           <button type="button" class="btn btn-rose" id="btn-pet-cat">♥ Pet Cat</button>
+          <button type="button" class="btn btn-gold btn-small" id="btn-detail-open-store">🛍️ Shop Presents</button>
           <div class="spacer"></div>
           <button type="button" class="btn btn-cream btn-small" id="btn-edit-cat">✏️ Edit</button>
           <button type="button" class="btn btn-primary" data-close>Back to Meadow</button>
@@ -291,6 +306,95 @@
         </div>
         <div class="spacer"></div>
         <button type="button" class="btn btn-primary" id="btn-journal-add-book">📖 Add Another Book</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 5: SKY CAT CONSTELLATION BOOK RECOMMENDATION + VIDEO
+       ========================================================= -->
+  <dialog id="dialog-constellation" class="story-dialog dialog-wide dialog-starlight" aria-labelledby="constellation-book-title">
+    <div class="dialog-inner starlight-inner">
+      <button type="button" class="dialog-close starlight-close" data-close aria-label="Close">✕</button>
+
+      <div class="constellation-nav-pills" id="constellation-pills" role="tablist" aria-label="Cat Constellations"></div>
+
+      <div class="constellation-header">
+        <span class="star-eyebrow" id="constellation-name-badge">✦ The Curiosity Cat Constellation ✦</span>
+        <h2 id="constellation-book-title">Book Title</h2>
+        <p class="constellation-author" id="constellation-book-author"></p>
+        <div class="vibe-badge" id="constellation-vibe"></div>
+      </div>
+
+      <div class="video-frame-wrap">
+        <iframe
+          id="constellation-video-iframe"
+          title="Book Recommendation Video"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="constellation-copy">
+        <p class="adventure-hook" id="constellation-hook"></p>
+        <div class="isla-pick-box">
+          <strong>🌟 Why this is a great pick for Isla:</strong>
+          <span id="constellation-why"></span>
+        </div>
+      </div>
+
+      <div class="dialog-footer constellation-footer">
+        <a id="constellation-youtube-link" class="btn btn-starlight-ghost btn-small" target="_blank" rel="noopener noreferrer">
+          ▶ Watch on YouTube ↗
+        </a>
+        <div class="spacer"></div>
+        <span id="constellation-already-read" class="already-read-badge hidden">✅ Already in Isla's Clearing!</span>
+        <button type="button" class="btn btn-gold btn-lg" id="btn-constellation-log-book">
+          📖 I Read This! Summon a Cat
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 6: COZY CAT STORE (HATS, COLLARS & SPECIAL FOOD!)
+       ========================================================= -->
+  <dialog id="dialog-store" class="story-dialog dialog-wide" aria-labelledby="store-heading">
+    <div class="dialog-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <div class="store-header">
+        <div>
+          <span class="eyebrow">Meadow Cat Boutique</span>
+          <h2 id="store-heading">🛍️ Isla's Cat Store</h2>
+          <p class="dialog-lead store-lead">
+            Every book &amp; cat earns <strong>+50 Paw Points</strong>! Spend them on hats, collars, capes, and delicious treats for your cats.
+          </p>
+        </div>
+        <div class="store-balance-box">
+          <span class="balance-label">Paw Points</span>
+          <strong class="balance-value" id="store-points-balance">⭐ 0</strong>
+        </div>
+      </div>
+
+      <div class="store-recipient-bar">
+        <label for="store-cat-select"><strong>🎁 Gift to which cat?</strong></label>
+        <select id="store-cat-select"></select>
+      </div>
+
+      <div class="store-tabs" id="store-tabs" role="tablist" aria-label="Cat Store Categories">
+        <button type="button" class="wisdom-tab active" data-store-tab="hat" role="tab" aria-selected="true">🎩 Hats</button>
+        <button type="button" class="wisdom-tab" data-store-tab="collar" role="tab" aria-selected="false">🔔 Collars &amp; Capes</button>
+        <button type="button" class="wisdom-tab" data-store-tab="food" role="tab" aria-selected="false">🐟 Special Food</button>
+        <button type="button" class="wisdom-tab" data-store-tab="bag" role="tab" aria-selected="false" id="tab-store-bag">🎒 Present Bag (0)</button>
+      </div>
+
+      <div id="store-items-grid" class="store-grid"></div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-cream" data-close>Back to Clearing</button>
+        <button type="button" class="btn btn-primary" id="btn-store-add-book">📖 Read a Book (+50 pts)</button>
       </div>
     </div>
   </dialog>

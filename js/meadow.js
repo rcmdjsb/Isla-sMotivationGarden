@@ -457,6 +457,165 @@ function createStorybookTree(type = "oak", scale = 1) {
   return tree;
 }
 
+function createCatStoreBooth() {
+  const booth = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: "#9c683d", roughness: 0.88 });
+  const darkWoodMat = new THREE.MeshStandardMaterial({ color: "#6d4426", roughness: 0.9 });
+  const counterTopMat = new THREE.MeshStandardMaterial({ color: "#e8cfab", roughness: 0.82 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: "#f2c144", metalness: 0.65, roughness: 0.28 });
+
+  // Main wooden counter
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 1.25), woodMat);
+  counter.position.set(0, 0.525, 0);
+  counter.castShadow = true;
+  counter.receiveShadow = true;
+  booth.add(counter);
+
+  const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.12, 1.42), counterTopMat);
+  counterTop.position.set(0, 1.08, 0.04);
+  counterTop.castShadow = true;
+  counterTop.receiveShadow = true;
+  booth.add(counterTop);
+
+  // Corner posts supporting the striped awning
+  const postGeo = new THREE.CylinderGeometry(0.08, 0.09, 2.55, 8);
+  for (const sx of [-1.28, 1.28]) {
+    for (const sz of [-0.52, 0.52]) {
+      const post = new THREE.Mesh(postGeo, darkWoodMat);
+      post.position.set(sx, 1.28, sz);
+      post.castShadow = true;
+      booth.add(post);
+    }
+  }
+
+  // Striped rose & cream storybook market awning
+  const stripeColors = ["#d95d7a", "#fff7e8"];
+  for (let i = 0; i < 7; i++) {
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.09, 1.75),
+      new THREE.MeshStandardMaterial({ color: stripeColors[i % 2], roughness: 0.78 })
+    );
+    stripe.position.set(-1.35 + i * 0.45, 2.66, 0.14);
+    stripe.rotation.x = 0.22;
+    stripe.castShadow = true;
+    booth.add(stripe);
+  }
+
+  // Painted Cat Store wooden fascia sign
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff4dc";
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = "#8a5a36";
+  ctx.lineWidth = 12;
+  ctx.strokeRect(6, 6, 500, 116);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#b84461";
+  ctx.font = "bold 46px Georgia, serif";
+  ctx.fillText("🛍️ Cat Store", 256, 66);
+  ctx.fillStyle = "#4c6f52";
+  ctx.font = "bold 24px Georgia, serif";
+  ctx.fillText("Hats • Collars • Special Treats", 256, 102);
+
+  const signTex = new THREE.CanvasTexture(canvas);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const fascia = new THREE.Mesh(
+    new THREE.BoxGeometry(2.65, 0.62, 0.1),
+    [
+      darkWoodMat,
+      darkWoodMat,
+      darkWoodMat,
+      darkWoodMat,
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.75 }),
+      darkWoodMat,
+    ]
+  );
+  fascia.position.set(0, 2.28, 0.6);
+  fascia.castShadow = true;
+  booth.add(fascia);
+
+  // Cute display items on the counter: tiny crown, wizard hat, and salmon treat jars!
+  const miniCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.16, 8), goldMat);
+  miniCrown.position.set(-0.85, 1.22, 0.2);
+  booth.add(miniCrown);
+
+  const miniHatCone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.16, 0.34, 10),
+    new THREE.MeshStandardMaterial({ color: "#6b5bc2", roughness: 0.75 })
+  );
+  miniHatCone.position.set(-0.22, 1.32, 0.16);
+  booth.add(miniHatCone);
+
+  const jarColors = ["#ff9a6c", "#74d4a8", "#ffd46b"];
+  jarColors.forEach((col, i) => {
+    const jar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, 0.26, 10),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
+    );
+    jar.position.set(0.45 + i * 0.3, 1.27, 0.16);
+    booth.add(jar);
+  });
+
+  // Warm cozy shop lantern
+  const shopLight = new THREE.PointLight("#ffd68a", 1.4, 8, 1.6);
+  shopLight.position.set(0, 2.15, 0.85);
+  booth.add(shopLight);
+
+  // Floating clickable nameplate
+  const badgeCanvas = document.createElement("canvas");
+  badgeCanvas.width = 384;
+  badgeCanvas.height = 104;
+  const bctx = badgeCanvas.getContext("2d");
+  const r = 24;
+  bctx.fillStyle = "rgba(255, 248, 235, 0.94)";
+  bctx.strokeStyle = "#d95d7a";
+  bctx.lineWidth = 5;
+  bctx.beginPath();
+  bctx.moveTo(r + 12, 12);
+  bctx.lineTo(372 - r, 12);
+  bctx.quadraticCurveTo(372, 12, 372, 12 + r);
+  bctx.lineTo(372, 92 - r);
+  bctx.quadraticCurveTo(372, 92, 372 - r, 92);
+  bctx.lineTo(r + 12, 92);
+  bctx.quadraticCurveTo(12, 92, 12, 92 - r);
+  bctx.lineTo(12, 12 + r);
+  bctx.quadraticCurveTo(12, 12, r + 12, 12);
+  bctx.closePath();
+  bctx.fill();
+  bctx.stroke();
+  bctx.textAlign = "center";
+  bctx.fillStyle = "#9e314e";
+  bctx.font = "bold 34px Georgia, serif";
+  bctx.fillText("🛍️ Cat Store", 192, 50);
+  bctx.fillStyle = "#345c3c";
+  bctx.font = "bold 22px Georgia, serif";
+  bctx.fillText("Click to Spend Paw Points!", 192, 80);
+
+  const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+  badgeTex.colorSpace = THREE.SRGBColorSpace;
+  const nameTag = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthWrite: false })
+  );
+  nameTag.scale.set(2.3, 0.64, 1);
+  nameTag.position.set(0, 3.4, 0.2);
+  nameTag.userData = { isCatStore: true };
+  booth.add(nameTag);
+
+  // Generous clickable hit box
+  const hitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(3.2, 2.9, 1.9),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitBox.position.set(0, 1.45, 0.1);
+  hitBox.userData = { isCatStore: true };
+  booth.add(hitBox);
+
+  booth.userData = { hitBox, nameTag, shopLight };
+  return booth;
+}
+
 function createReadingBench() {
   const bench = new THREE.Group();
   const woodMat = new THREE.MeshStandardMaterial({ color: "#98663d", roughness: 0.88 });
@@ -603,6 +762,8 @@ function createClouds() {
     roughness: 0.95,
     emissive: "#fff5e4",
     emissiveIntensity: 0.25,
+    transparent: true,
+    opacity: 0.95,
   });
 
   const positions = [
@@ -891,6 +1052,12 @@ export function buildMeadow(scene) {
   bench.rotation.y = -0.78;
   scene.add(bench);
 
+  // Cozy Meadow Cat Store Boutique (for spending Paw Points on hats, collars & treats!)
+  const catStore = createCatStoreBooth();
+  catStore.position.set(8.2, 0, 1.6);
+  catStore.rotation.y = -1.22;
+  scene.add(catStore);
+
   // Perimeter trees framing the meadow clearing
   const treeSpecs = [
     [-16, -12, "blossom", 1.15],
@@ -976,12 +1143,14 @@ export function buildMeadow(scene) {
   scene.add(walkMarker);
 
   return {
+    sky,
     ground,
     wildflowers,
     clouds,
     butterflies,
     pollen,
-    lanternLights: sanctuary.lanternLights,
+    lanternLights: [...sanctuary.lanternLights, catStore.userData.shopLight],
+    catStore,
     walkMarker,
   };
 }

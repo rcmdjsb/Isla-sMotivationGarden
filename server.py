@@ -18,15 +18,18 @@ DATA_FILE = BASE_DIR / "cats_data.json"
 
 def load_saved_data():
     if not DATA_FILE.exists():
-        return {"cats": [], "version": 1}
+        return {"cats": [], "points": 0, "bag": [], "version": 2}
     try:
         with DATA_FILE.open("r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict) and isinstance(data.get("cats"), list):
+                data.setdefault("points", 0)
+                data.setdefault("bag", [])
+                data.setdefault("version", 2)
                 return data
     except (OSError, json.JSONDecodeError):
         pass
-    return {"cats": [], "version": 1}
+    return {"cats": [], "points": 0, "bag": [], "version": 2}
 
 
 def save_data(payload):
@@ -71,8 +74,11 @@ class ClearingHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_error(400, "Invalid cats payload")
                     return
                 save_data({
-                    "version": 1,
+                    "version": 2,
                     "cats": payload["cats"],
+                    "points": int(payload.get("points", 0)),
+                    "bag": payload.get("bag", []) if isinstance(payload.get("bag"), list) else [],
+                    "updatedAt": payload.get("updatedAt"),
                 })
                 resp = json.dumps({"ok": True, "count": len(payload["cats"])}).encode("utf-8")
                 self.send_response(200)
