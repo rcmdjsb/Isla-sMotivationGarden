@@ -17,7 +17,7 @@ export const DEFAULT_AVATAR = {
   headAccessory: "daisy",
 };
 
-function normalizeState(raw) {
+export function normalizeState(raw) {
   if (Array.isArray(raw)) {
     return {
       version: 4,
@@ -184,6 +184,14 @@ export async function loadGardenState() {
   return best;
 }
 
+export async function saveLocalOnlyState(state) {
+  const normalized = normalizeState(state);
+  writeLocalState(normalized);
+  await writeIdbState(normalized);
+  await syncToServer(normalized);
+  return normalized;
+}
+
 export async function saveGardenState(state) {
   const normalized = normalizeState({
     ...state,
@@ -192,6 +200,7 @@ export async function saveGardenState(state) {
   writeLocalState(normalized);
   await writeIdbState(normalized);
   await syncToServer(normalized);
+  return normalized;
 }
 
 export function exportGardenToFile(state) {

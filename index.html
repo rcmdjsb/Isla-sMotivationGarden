@@ -47,6 +47,10 @@
         <span aria-hidden="true">🐱</span>
         <span id="cat-count-label">0 Cats</span>
       </button>
+      <button type="button" class="btn btn-cloud" id="btn-open-cloud" title="Sign in with Google to save Isla's clearing across devices">
+        <span class="cloud-dot" id="hud-cloud-dot" aria-hidden="true">☁️</span>
+        <span id="hud-cloud-label">Sync</span>
+      </button>
       <button type="button" class="btn btn-icon" id="btn-toggle-music" title="Toggle Harp Music" aria-label="Toggle Harp Music">
         🔊
       </button>
@@ -692,6 +696,88 @@
       <div class="dialog-footer">
         <button type="button" class="btn btn-cream" data-close>Back Inside House</button>
         <button type="button" class="btn btn-primary" id="btn-bookshelf-add-book">📖 Add a Book to My Shelf</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 13: CLOUD SYNC WITH GOOGLE SIGN-IN (FIREBASE)
+       ========================================================= -->
+  <dialog id="dialog-cloud-sync" class="story-dialog" aria-labelledby="cloud-sync-heading">
+    <div class="dialog-inner cloud-inner">
+      <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
+
+      <span class="eyebrow">Cross-Device Cloud Save</span>
+      <h2 id="cloud-sync-heading">☁️ Sync Isla's Clearing</h2>
+      <p class="dialog-lead">
+        Sign in with Google to keep Isla's cats, books, bookshelf, Paw Points, fish pond, and avatar synced live across iPad, Mac, Chromebook, and phone.
+      </p>
+
+      <div id="cloud-error-banner" class="cloud-alert hidden" role="alert"></div>
+
+      <!-- View 1: Signed In -->
+      <section id="cloud-panel-signed-in" class="cloud-card hidden">
+        <div class="cloud-user-row">
+          <img id="cloud-user-photo" class="cloud-avatar hidden" alt="" referrerpolicy="no-referrer" />
+          <div id="cloud-user-fallback" class="cloud-avatar cloud-avatar-fallback" aria-hidden="true">🐾</div>
+          <div class="cloud-user-meta">
+            <strong id="cloud-user-name">Family Account</strong>
+            <span id="cloud-user-email" class="cloud-email"></span>
+            <span id="cloud-live-status" class="cloud-status-pill">● Live Sync Active</span>
+          </div>
+        </div>
+        <p class="cloud-note">
+          Every new book, cat, hat, pond fish, and avatar update saves automatically to this Google account and appears on your other signed-in devices!
+        </p>
+        <div class="cloud-btn-row">
+          <button type="button" class="btn btn-primary" id="btn-cloud-sync-now">🔄 Sync Now</button>
+          <button type="button" class="btn btn-cream" id="btn-cloud-sign-out">Sign Out</button>
+        </div>
+      </section>
+
+      <!-- View 2: Configured, Ready to Sign In with Google -->
+      <section id="cloud-panel-signed-out" class="cloud-card hidden">
+        <p class="cloud-note">
+          Sign in once per device with the same Google account. Any cats already saved on this device are merged safely so nothing is ever lost.
+        </p>
+        <button type="button" class="btn btn-google" id="btn-google-sign-in">
+          <svg class="google-g-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.02c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.11A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.27V6.62H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.11z"/>
+            <path fill="#EA4335" d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.11C6.23 6.89 8.88 4.78 12 4.78z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+      </section>
+
+      <!-- View 3: One-Time Firebase Project Setup -->
+      <section id="cloud-panel-setup" class="cloud-card">
+        <div class="cloud-setup-title">✨ One-Time Firebase Setup (Free)</div>
+        <ol class="cloud-setup-steps">
+          <li>Open <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer">Firebase Console ↗</a> and create a free project (or pick an existing one).</li>
+          <li>Enable <strong>Firestore Database</strong> (Standard, production mode) and paste <code>firestore.rules</code> into the <strong>Rules</strong> tab.</li>
+          <li>Enable <strong>Authentication → Google</strong> and add your site domain (e.g. <code>rcmdjsb.github.io</code>) under <strong>Settings → Authorized domains</strong>.</li>
+          <li>In <strong>Project settings → Your apps → Web (&lt;/&gt;)</strong>, copy the <code>firebaseConfig</code> snippet and paste it below (or into <code>js/firebaseConfig.js</code> so every device connects automatically!):</li>
+        </ol>
+        <textarea
+          id="input-firebase-config"
+          class="cloud-config-textarea"
+          rows="5"
+          placeholder='const firebaseConfig = {&#10;  apiKey: "...",&#10;  authDomain: "...",&#10;  projectId: "...",&#10;  appId: "..."&#10;};'
+        ></textarea>
+        <div class="cloud-btn-row">
+          <button type="button" class="btn btn-primary" id="btn-save-firebase-config">☁️ Save &amp; Enable Google Sign-In</button>
+        </div>
+      </section>
+
+      <div id="cloud-local-override-bar" class="cloud-override-bar hidden">
+        <span>Connected to Firebase project <strong id="cloud-project-id-label"></strong></span>
+        <button type="button" class="btn-link-muted" id="btn-reset-firebase-config">Change Firebase Project</button>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-cream" data-close>Close</button>
       </div>
     </div>
   </dialog>

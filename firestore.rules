@@ -1,0 +1,207 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Isla's Cat Clearing
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore
+// data structure (Standard edition, Firebase Auth Google Sign-In):
+//
+// Collection: clearings
+// Document ID: {userId} (MUST match request.auth.uid)
+// Access Pattern: Single owner-only document per authenticated user.
+//   - get:    Owner only (request.auth.uid == userId)
+//   - list:   Denied (prevents user/document enumeration)
+//   - create: Owner only + full schema & bounds validation
+//   - update: Owner only + full schema & bounds validation + immutable updatedBy
+//   - delete: Owner only
+//
+// Fields (all required; no extraneous fields allowed):
+//   - version:     int (required, 1..100) - Schema version number
+//   - cats:        list (required, size <= 500) - Collected book cat records
+//   - points:      int (required, 0..10000000) - Paw Points balance
+//   - bag:         list (required, size <= 500) - Present bag item IDs
+//   - fishFood:    int (required, 0..100000) - Pond fish food count
+//   - specialFish: list (required, size <= 200) - Unlocked milestone fish records
+//   - structures:  list (required, size <= 100) - Unlocked play structure/toy IDs
+//   - foundEggs:   list (required, size <= 100) - Discovered Easter Egg IDs
+//   - avatar:      map (required, exact keys only) - Explorer avatar customization:
+//       - skin:          string (required, 1..40 chars)
+//       - hairColor:     string (required, 1..40 chars)
+//       - hairStyle:     string (required, 1..40 chars)
+//       - outfitColor:   string (required, 1..40 chars)
+//       - satchelColor:  string (required, 1..40 chars)
+//       - headAccessory: string (required, 1..40 chars)
+//   - updatedAt:   string (required, <= 64 chars, ISO-8601 timestamp format)
+//   - updatedBy:   string (required, immutable, 1..128 chars, MUST equal request.auth.uid)
+//
+// All other collections, subcollections, and paths are denied by default.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via updatedBy
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.updatedBy == request.auth.uid;
+    }
+
+    // Verify ownership field matches the authenticated user on create
+    function uidUnchanged() {
+      return 'updatedBy' in request.resource.data &&
+        request.resource.data.updatedBy is string &&
+        request.resource.data.updatedBy == request.auth.uid;
+    }
+
+    // Verify ownership field is not modified on update
+    function uidNotModified() {
+      return 'updatedBy' in request.resource.data &&
+        request.resource.data.updatedBy is string &&
+        request.resource.data.updatedBy == resource.data.updatedBy;
+    }
+
+    // Validate that all required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate integer type and inclusive numeric bounds
+    function isValidBoundedInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // Validate string type and inclusive character length bounds
+    function isValidBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate list type and maximum element count
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate ISO-8601 timestamp string format (e.g., 2026-12-08T00:11:56.047Z)
+    // Note: Validates string length and format only (not calendar logic).
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() <= 64 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$");
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate the nested avatar customization map
+    function isValidAvatar(avatar) {
+      let avatarKeys = [
+        'skin',
+        'hairColor',
+        'hairStyle',
+        'outfitColor',
+        'satchelColor',
+        'headAccessory'
+      ];
+      return avatar is map &&
+        avatar.keys().hasOnly(avatarKeys) &&
+        avatar.keys().hasAll(avatarKeys) &&
+        isValidBoundedString(avatar.skin, 1, 40) &&
+        isValidBoundedString(avatar.hairColor, 1, 40) &&
+        isValidBoundedString(avatar.hairStyle, 1, 40) &&
+        isValidBoundedString(avatar.outfitColor, 1, 40) &&
+        isValidBoundedString(avatar.satchelColor, 1, 40) &&
+        isValidBoundedString(avatar.headAccessory, 1, 40);
+    }
+
+    // Validate the complete clearing state document schema and bounds
+    function isValidClearing(data, userId) {
+      let allowedFields = [
+        'version',
+        'cats',
+        'points',
+        'bag',
+        'fishFood',
+        'specialFish',
+        'structures',
+        'foundEggs',
+        'avatar',
+        'updatedAt',
+        'updatedBy'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidBoundedInt(data.version, 1, 100) &&
+        isValidList(data.cats, 500) &&
+        isValidBoundedInt(data.points, 0, 10000000) &&
+        isValidList(data.bag, 500) &&
+        isValidBoundedInt(data.fishFood, 0, 100000) &&
+        isValidList(data.specialFish, 200) &&
+        isValidList(data.structures, 100) &&
+        isValidList(data.foundEggs, 100) &&
+        isValidAvatar(data.avatar) &&
+        isValidDateString(data.updatedAt) &&
+        isValidBoundedString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedBy == userId;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Single owner-only clearing state document per authenticated user
+    match /clearings/{userId} {
+      // Allow owners to read their own clearing document by exact UID
+      allow get: if isOwner(userId);
+
+      // Explicitly block collection queries/enumeration across /clearings
+      allow list: if false;
+
+      // Allow owners to create their clearing document with strict schema validation
+      allow create: if isOwner(userId) &&
+        uidUnchanged() &&
+        isValidClearing(request.resource.data, userId);
+
+      // Allow owners to update their clearing document with full validation and immutable updatedBy
+      allow update: if isOwner(userId) &&
+        isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['updatedBy']) &&
+        isValidClearing(request.resource.data, userId);
+
+      // Allow owners to delete their own clearing document
+      allow delete: if isOwner(userId);
+    }
+
+    // ===============================================================
+    // Default Deny — Block all other paths and subcollections
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

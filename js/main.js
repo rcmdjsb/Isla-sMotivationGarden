@@ -44,7 +44,22 @@ import {
   suggestCatName,
 } from "./readingData.js";
 import { POINTS_PER_BOOK, STORE_ITEMS, getStoreItem } from "./storeData.js";
-import { DEFAULT_AVATAR, exportGardenToFile, loadGardenState, saveGardenState } from "./storage.js";
+import {
+  DEFAULT_AVATAR,
+  exportGardenToFile,
+  loadGardenState,
+  saveGardenState,
+  saveLocalOnlyState,
+} from "./storage.js";
+import {
+  configureFirebaseFromSnippet,
+  disconnectLocalFirebaseConfig,
+  initCloudSync,
+  onCloudSyncStatusChange,
+  pushStateToCloud,
+  signInWithGoogleCloud,
+  signOutCloud,
+} from "./cloudSync.js";
 import { meadowAudio } from "./audio.js";
 
 // =========================================================================
@@ -58,6 +73,7 @@ let specialFish = []; // unlocked every 10 books read!
 let unlockedStructures = []; // bought cat toys & unlocked play structures (cat wheel, catio, tower)
 let foundEggs = []; // hidden Isla lore Easter Egg animals discovered
 let avatarConfig = { ...DEFAULT_AVATAR };
+let lastStateUpdatedAt = null;
 const catMeshes = new Map(); // id -> THREE.Group
 const floatingParticles = []; // hearts, treats & arrival sparkles
 
@@ -412,10 +428,25 @@ const dogController = createDogAndBallController(scene, getGroundHeight, {
 const debugTriggerDog = new URLSearchParams(window.location.search).get("dog") === "1";
 
 // =========================================================================
-// PERSISTENCE HELPER
+// PERSISTENCE HELPER (LOCAL + CROSS-DEVICE CLOUD SYNC)
 // =========================================================================
+function getCurrentGardenState() {
+  return {
+    version: 4,
+    cats,
+    points: pawPoints,
+    bag: presentBag,
+    fishFood: fishFoodCount,
+    specialFish,
+    structures: unlockedStructures,
+    foundEggs,
+    avatar: avatarConfig,
+    updatedAt: lastStateUpdatedAt,
+  };
+}
+
 async function persistAll() {
-  await saveGardenState({
+  const saved = await saveGardenState({
     cats,
     points: pawPoints,
     bag: presentBag,
@@ -425,6 +456,71 @@ async function persistAll() {
     foundEggs,
     avatar: avatarConfig,
   });
+  lastStateUpdatedAt = saved.updatedAt;
+  pushStateToCloud(saved).catch(() => {});
+}
+
+async function applyRemoteGardenState(remoteState, { reason = "live-sync" } = {}) {
+  const incomingCats = Array.isArray(remoteState.cats) ? remoteState.cats : [];
+  const incomingIds = new Set(incomingCats.map((c) => c.id));
+
+  // Remove any cats that were removed on another device
+  for (const existingId of Array.from(catMeshes.keys())) {
+    if (!incomingIds.has(existingId)) {
+      removeCatFromScene(existingId);
+    }
+  }
+
+  // Add new cats or refresh existing cats' names & accessories
+  const isLive = reason === "live-sync";
+  let newlyAdded = 0;
+  for (const record of incomingCats) {
+    if (!record.position) {
+      record.position = computeCatMeadowPosition(incomingCats);
+    }
+    const existingMesh = catMeshes.get(record.id);
+    if (!existingMesh) {
+      const m = addCatToScene(record, isLive);
+      if (isLive && m) {
+        spawnArrivalSparkles(m.position.x, m.position.y + 0.5, m.position.z);
+      }
+      newlyAdded++;
+    } else {
+      existingMesh.userData.catRecord = record;
+      updateNameTag(existingMesh, record.name);
+      refreshCatEquipment(existingMesh, record);
+    }
+  }
+
+  cats = incomingCats;
+  pawPoints = remoteState.points || 0;
+  presentBag = Array.isArray(remoteState.bag) ? remoteState.bag : [];
+  fishFoodCount = remoteState.fishFood || 0;
+  specialFish = Array.isArray(remoteState.specialFish) ? remoteState.specialFish : [];
+  unlockedStructures = Array.isArray(remoteState.structures) ? remoteState.structures : [];
+  foundEggs = Array.isArray(remoteState.foundEggs) ? remoteState.foundEggs : [];
+  avatarConfig = { ...DEFAULT_AVATAR, ...(remoteState.avatar || {}) };
+  lastStateUpdatedAt = remoteState.updatedAt || lastStateUpdatedAt;
+
+  updateIslaAppearance(isla, avatarConfig);
+  pond.syncSpecialFish(specialFish);
+  playStructures.sync(unlockedStructures);
+  easterEggs.markFound(foundEggs);
+  cottage.syncBooks(cats);
+  updateHudStats();
+
+  await saveLocalOnlyState(remoteState);
+
+  if (reason === "live-sync") {
+    if (newlyAdded > 0) {
+      meadowAudio.playStarChime();
+      showToast(`☁️ Synced ${newlyAdded} new cat${newlyAdded === 1 ? "" : "s"} from another device!`);
+    } else {
+      showToast("☁️ Synced Isla's clearing from another device!");
+    }
+  } else if (reason === "initial-merge" || reason === "cloud-load") {
+    showToast("☁️ Loaded Isla's clearing from Google Cloud Sync!");
+  }
 }
 
 // =========================================================================
@@ -549,6 +645,7 @@ const dialogEasterEgg = document.getElementById("dialog-easter-egg");
 const dialogAvatar = document.getElementById("dialog-avatar");
 const dialogPodcast = document.getElementById("dialog-podcast");
 const dialogBookshelf = document.getElementById("dialog-bookshelf");
+const dialogCloudSync = document.getElementById("dialog-cloud-sync");
 
 const allDialogs = [
   dialogMomma,
@@ -563,6 +660,7 @@ const allDialogs = [
   dialogAvatar,
   dialogPodcast,
   dialogBookshelf,
+  dialogCloudSync,
 ];
 
 const proximityPrompt = document.getElementById("momma-proximity-prompt");
@@ -2941,6 +3039,144 @@ function animate() {
 }
 
 // =========================================================================
+// DIALOG 13: CLOUD SYNC & GOOGLE SIGN-IN UI
+// =========================================================================
+const btnOpenCloud = document.getElementById("btn-open-cloud");
+const hudCloudDot = document.getElementById("hud-cloud-dot");
+const hudCloudLabel = document.getElementById("hud-cloud-label");
+const cloudErrorBanner = document.getElementById("cloud-error-banner");
+const cloudPanelSignedIn = document.getElementById("cloud-panel-signed-in");
+const cloudPanelSignedOut = document.getElementById("cloud-panel-signed-out");
+const cloudPanelSetup = document.getElementById("cloud-panel-setup");
+const cloudUserPhoto = document.getElementById("cloud-user-photo");
+const cloudUserFallback = document.getElementById("cloud-user-fallback");
+const cloudUserName = document.getElementById("cloud-user-name");
+const cloudUserEmail = document.getElementById("cloud-user-email");
+const cloudLiveStatus = document.getElementById("cloud-live-status");
+const cloudOverrideBar = document.getElementById("cloud-local-override-bar");
+const cloudProjectIdLabel = document.getElementById("cloud-project-id-label");
+const inputFirebaseConfig = document.getElementById("input-firebase-config");
+const btnGoogleSignIn = document.getElementById("btn-google-sign-in");
+const btnCloudSignOut = document.getElementById("btn-cloud-sign-out");
+const btnCloudSyncNow = document.getElementById("btn-cloud-sync-now");
+const btnSaveFirebaseConfig = document.getElementById("btn-save-firebase-config");
+const btnResetFirebaseConfig = document.getElementById("btn-reset-firebase-config");
+
+function renderCloudSyncUI(status) {
+  // Update top HUD button
+  btnOpenCloud.classList.remove("is-synced", "is-error");
+  if (status.user && (status.state === "synced" || status.state === "saving")) {
+    btnOpenCloud.classList.add("is-synced");
+    hudCloudDot.textContent = "☁️";
+    hudCloudLabel.textContent = status.state === "saving" ? "Saving…" : "Synced";
+    btnOpenCloud.title = `Synced with ${status.user.email || status.user.displayName}`;
+  } else if (status.state === "connecting") {
+    hudCloudDot.textContent = "☁️";
+    hudCloudLabel.textContent = "Syncing…";
+    btnOpenCloud.title = "Connecting to Google Cloud Sync…";
+  } else if (status.state === "error") {
+    btnOpenCloud.classList.add("is-error");
+    hudCloudDot.textContent = "⚠️";
+    hudCloudLabel.textContent = "Sync";
+    btnOpenCloud.title = status.error || "Cloud Sync needs attention";
+  } else {
+    hudCloudDot.textContent = "☁️";
+    hudCloudLabel.textContent = "Sync";
+    btnOpenCloud.title = "Sign in with Google to save Isla's clearing across devices";
+  }
+
+  // Error banner inside dialog
+  if (status.error) {
+    cloudErrorBanner.textContent = status.error;
+    cloudErrorBanner.classList.remove("hidden");
+  } else {
+    cloudErrorBanner.textContent = "";
+    cloudErrorBanner.classList.add("hidden");
+  }
+
+  // Toggle panels
+  const showSetup = !status.configured;
+  const showSignedIn = status.configured && Boolean(status.user);
+  const showSignedOut = status.configured && !status.user;
+
+  cloudPanelSetup.classList.toggle("hidden", !showSetup);
+  cloudPanelSignedIn.classList.toggle("hidden", !showSignedIn);
+  cloudPanelSignedOut.classList.toggle("hidden", !showSignedOut);
+
+  if (showSignedIn && status.user) {
+    cloudUserName.textContent = status.user.displayName || "Family Reader";
+    cloudUserEmail.textContent = status.user.email || "";
+    if (status.user.photoURL) {
+      cloudUserPhoto.src = status.user.photoURL;
+      cloudUserPhoto.classList.remove("hidden");
+      cloudUserFallback.classList.add("hidden");
+    } else {
+      cloudUserPhoto.classList.add("hidden");
+      cloudUserFallback.classList.remove("hidden");
+    }
+    cloudLiveStatus.textContent =
+      status.state === "saving"
+        ? "● Saving to cloud…"
+        : status.state === "connecting"
+          ? "● Connecting…"
+          : "● Live Sync Active";
+  }
+
+  // Show local config switcher bar only when configured via in-app local override
+  const showOverrideBar = status.configured && status.configSource === "local";
+  cloudOverrideBar.classList.toggle("hidden", !showOverrideBar);
+  if (showOverrideBar) {
+    cloudProjectIdLabel.textContent = status.projectId;
+  }
+}
+
+onCloudSyncStatusChange(renderCloudSyncUI);
+
+btnOpenCloud.addEventListener("click", () => {
+  dialogCloudSync.showModal();
+});
+
+btnGoogleSignIn.addEventListener("click", async () => {
+  btnGoogleSignIn.disabled = true;
+  try {
+    await signInWithGoogleCloud();
+  } catch (err) {
+    cloudErrorBanner.textContent = err?.message || "Could not sign in with Google.";
+    cloudErrorBanner.classList.remove("hidden");
+  } finally {
+    btnGoogleSignIn.disabled = false;
+  }
+});
+
+btnCloudSignOut.addEventListener("click", async () => {
+  await signOutCloud();
+  showToast("Signed out of Cloud Sync. Local copies stay safe on this device.");
+});
+
+btnCloudSyncNow.addEventListener("click", async () => {
+  const ok = await pushStateToCloud(getCurrentGardenState());
+  if (ok) {
+    showToast("☁️ Isla's clearing is synced to the cloud!");
+  }
+});
+
+btnSaveFirebaseConfig.addEventListener("click", async () => {
+  try {
+    cloudErrorBanner.classList.add("hidden");
+    await configureFirebaseFromSnippet(inputFirebaseConfig.value);
+    inputFirebaseConfig.value = "";
+    showToast("☁️ Firebase connected! Click Sign in with Google to start syncing.");
+  } catch (err) {
+    cloudErrorBanner.textContent = err?.message || "Could not parse Firebase config.";
+    cloudErrorBanner.classList.remove("hidden");
+  }
+});
+
+btnResetFirebaseConfig.addEventListener("click", async () => {
+  await disconnectLocalFirebaseConfig();
+});
+
+// =========================================================================
 // BOOTSTRAP
 // =========================================================================
 async function init() {
@@ -2953,11 +3189,16 @@ async function init() {
   unlockedStructures = saved.structures || [];
   foundEggs = saved.foundEggs || [];
   avatarConfig = { ...DEFAULT_AVATAR, ...(saved.avatar || {}) };
+  lastStateUpdatedAt = saved.updatedAt || null;
   updateIslaAppearance(isla, avatarConfig);
   pond.syncSpecialFish(specialFish);
   playStructures.sync(unlockedStructures);
   easterEggs.markFound(foundEggs);
   syncAllCatsToScene();
+  initCloudSync({
+    getLocalState: getCurrentGardenState,
+    onRemoteState: applyRemoteGardenState,
+  });
   if (debugTriggerDog) {
     window.setTimeout(() => dogController.triggerVisitNow(catMeshes), 2200);
   }
