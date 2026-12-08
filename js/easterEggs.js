@@ -15,6 +15,8 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "In ancient Gaelic, Islay was linked to flowing water and rugged rocky shores—the perfect name for an adventurer!",
     hint: "Peek near the mossy boulders and red mushrooms in the northwest pine grove.",
+    youtubeId: "87F1rrDNtBY",
+    videoTitle: "Isle of Islay, Scotland — Aerial Drone Tour",
     position: { x: -19.2, z: -11.9 },
     rotY: 0.7,
     bonusPoints: 15,
@@ -31,6 +33,8 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "Islay's ancient lochs were also said to be home to magical shape-shifting water horses called kelpies!",
     hint: "Look beside the mossy rocks near the northeast blossom grove and Wow in the World.",
+    youtubeId: "wv6NhdtnPVk",
+    videoTitle: "How to Escape a Waterhorse — Celtic Folk & Fairy Tales (Lari Don)",
     position: { x: 20.1, z: -11.0 },
     rotY: -0.9,
     bonusPoints: 15,
@@ -47,6 +51,8 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "Not many names carry a double meaning in nature—both a sunlit island AND a winding river!",
     hint: "Stroll all the way around to the quiet far bank of the big Lakeside Fish Pond.",
+    youtubeId: "bSI5zw5mt2c",
+    videoTitle: "Reekie Linn Waterfall on the River Isla, Scotland",
     position: { x: -38.4, z: -2.2 },
     rotY: 0.9,
     bonusPoints: 15,
@@ -63,6 +69,8 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "She even hosted a beloved British TV game show and recorded whole albums of traditional folk tales!",
     hint: "Check quietly behind the wooden Reading Bench along the lane toward Isla's Reading House.",
+    youtubeId: "9MOUcIp5W34",
+    videoTitle: "Isla St Clair — When the Pipers Play (Scottish Folk Song)",
     position: { x: 16.4, z: 14.9 },
     rotY: -2.1,
     bonusPoints: 15,
@@ -79,6 +87,8 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "Before becoming an actress, she wrote her very first books as a teenager because she loved making people laugh!",
     hint: "Look near the southern blossom tree and mossy stones past the entrance sign.",
+    youtubeId: "8JsNmBYtRkA",
+    videoTitle: "What Would Marge Do? With Isla Fisher | Marge in Charge (HarperKids)",
     position: { x: -16.8, z: 18.8 },
     rotY: 0.5,
     bonusPoints: 15,
@@ -95,6 +105,8 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "For centuries almost nobody outside Scotland knew the name Isla—now it's celebrated all around the globe!",
     hint: "Explore the mossy boulders and pine trees far behind Momma Aurelia's blossom arch.",
+    youtubeId: "K_BcTlVP904",
+    videoTitle: "ISLA Name Meaning, Origin & History",
     position: { x: 6.2, z: -25.4 },
     rotY: 0.15,
     bonusPoints: 15,

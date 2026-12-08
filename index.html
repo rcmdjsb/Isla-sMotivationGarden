@@ -533,7 +533,7 @@
   <!-- =========================================================
        DIALOG 9: HIDDEN ISLA LORE EASTER EGG ANIMAL STORY
        ========================================================= -->
-  <dialog id="dialog-easter-egg" class="story-dialog" aria-labelledby="egg-story-title">
+  <dialog id="dialog-easter-egg" class="story-dialog dialog-wide" aria-labelledby="egg-story-title">
     <div class="dialog-inner egg-inner">
       <button type="button" class="dialog-close" data-close aria-label="Close">✕</button>
 
@@ -551,6 +551,16 @@
         <div class="egg-fun-fact" id="egg-fun-fact"></div>
       </div>
 
+      <div class="video-frame-wrap hidden" id="egg-video-wrap">
+        <iframe
+          id="egg-video-iframe"
+          title="Isla Lore Video"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+
       <div class="egg-tracker-box">
         <div class="egg-tracker-head">
           <strong>🥚 Hidden Isla Secrets in the Meadow</strong>
@@ -561,6 +571,10 @@
       </div>
 
       <div class="dialog-footer">
+        <a id="egg-youtube-link" class="btn btn-cream btn-small hidden" target="_blank" rel="noopener noreferrer">
+          ▶ Watch on YouTube ↗
+        </a>
+        <div class="spacer"></div>
         <button type="button" class="btn btn-primary" data-close>Keep Exploring!</button>
       </div>
     </div>

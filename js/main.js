@@ -1925,8 +1925,12 @@ document.getElementById("btn-auntie-log-book").addEventListener("click", () => {
 });
 
 // =========================================================================
-// DIALOG 9: HIDDEN ISLA LORE EASTER EGGS (WOODLAND ANIMALS)
+// DIALOG 9: HIDDEN ISLA LORE EASTER EGGS (WOODLAND ANIMALS + VIDEOS!)
 // =========================================================================
+const eggVideoWrap = document.getElementById("egg-video-wrap");
+const eggVideoIframe = document.getElementById("egg-video-iframe");
+const eggYoutubeLink = document.getElementById("egg-youtube-link");
+
 function renderEasterEggDialog(eggId) {
   const egg = ISLA_EASTER_EGGS.find((e) => e.id === eggId) || ISLA_EASTER_EGGS[0];
   document.getElementById("egg-animal-emoji").textContent = egg.animalEmoji;
@@ -1935,6 +1939,18 @@ function renderEasterEggDialog(eggId) {
   document.getElementById("egg-animal-name").textContent = `Told by ${egg.animalName}`;
   document.getElementById("egg-story-body").textContent = egg.story;
   document.getElementById("egg-fun-fact").textContent = `🌟 Fun Fact: ${egg.funFact}`;
+
+  if (egg.youtubeId) {
+    eggVideoWrap.classList.remove("hidden");
+    eggVideoIframe.src = `https://www.youtube-nocookie.com/embed/${egg.youtubeId}?rel=0`;
+    eggVideoIframe.title = egg.videoTitle || egg.title;
+    eggYoutubeLink.href = `https://www.youtube.com/watch?v=${egg.youtubeId}`;
+    eggYoutubeLink.classList.remove("hidden");
+  } else {
+    eggVideoWrap.classList.add("hidden");
+    eggVideoIframe.src = "about:blank";
+    eggYoutubeLink.classList.add("hidden");
+  }
 
   document.getElementById("egg-tracker-count").textContent =
     `${foundEggs.length} / ${ISLA_EASTER_EGGS.length} Found`;
@@ -1989,8 +2005,16 @@ async function discoverEasterEgg(eggId) {
   }
 
   renderEasterEggDialog(eggId);
+  if (egg.youtubeId) {
+    window.setTimeout(() => meadowAudio.pauseForVideo(), 350);
+  }
   if (!dialogEasterEgg.open) dialogEasterEgg.showModal();
 }
+
+dialogEasterEgg.addEventListener("close", () => {
+  eggVideoIframe.src = "about:blank";
+  meadowAudio.resumeAfterVideo();
+});
 
 // =========================================================================
 // DIALOG 10: CUSTOMIZE ISLA'S 3D AVATAR
