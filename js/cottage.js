@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { hashString } from "./readingData.js";
 
-export const COTTAGE_CENTER = { x: 10.6, z: 12.2 };
-export const COTTAGE_ROT_Y = -2.45; // Door faces northwest toward the central meadow path
+export const COTTAGE_CENTER = { x: 28.5, z: 18.5 };
+export const COTTAGE_ROT_Y = -2.25; // Nestled outside the meadow on the southeast garden lane, facing the clearing
 
 const BOOK_SPINE_COLORS = [
   "#d95763", "#4c89c8", "#e5b44b", "#5aa66c", "#946bc9",

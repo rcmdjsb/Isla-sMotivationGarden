@@ -1538,28 +1538,30 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
   }
 }
 
-// Compute a pleasant, non-overlapping home position in the clearing for the Nth cat
+// Compute a spacious, non-overlapping home position across the 2x larger clearing for the Nth cat
 export function computeCatMeadowPosition(existingCats) {
-  const goldenAngle = 2.399963229728653; // ~137.5 degrees
-  for (let idx = existingCats.length; idx < existingCats.length + 200; idx++) {
+  const goldenAngle = 2.399963229728653;
+  for (let idx = existingCats.length; idx < existingCats.length + 240; idx++) {
     const angle = idx * goldenAngle + 0.55;
-    const radius = 5.4 + Math.sqrt(idx + 0.6) * 1.95;
-    const clampedR = Math.min(radius, 16.8);
+    const radius = 6.8 + Math.sqrt(idx + 0.6) * 2.8;
+    const clampedR = Math.min(radius, 28.5);
     const x = Math.cos(angle) * clampedR;
     const z = Math.sin(angle) * clampedR;
 
-    // Avoid standing right on the front stepping-stone path, reading bench, sign, Cat Store, Reading Cottage, or Fish Pond
-    if (Math.abs(x) < 2.2 && z > 3.5 && z < 14.5) continue;
-    if (Math.hypot(x - 6.8, z - 7.6) < 2.4) continue;
-    if (Math.hypot(x - 8.2, z - 1.6) < 3.2) continue;
-    if (Math.hypot(x - 10.6, z - 12.2) < 4.6) continue;
-    if (Math.hypot(x - POND_CENTER.x, z - POND_CENTER.z) < POND_RADIUS + 1.45) continue;
-    if (Math.hypot(x + 3.3, z - 10.6) < 2.3) continue;
+    // Avoid standing on paths, reading bench, sign, Cat Store, Podcast Stations, Reading House, or Fish Pond
+    if (Math.abs(x) < 2.6 && z > 3.5 && z < 19.0) continue;
+    if (Math.hypot(x - 14.5, z - 13.8) < 2.8) continue;
+    if (Math.hypot(x - 19.5, z - 3.0) < 3.6) continue;
+    if (Math.hypot(x - 28.5, z - 18.5) < 5.5) continue;
+    if (Math.hypot(x + 16.5, z + 15.5) < 3.0) continue;
+    if (Math.hypot(x - 16.5, z + 15.0) < 3.0) continue;
+    if (Math.hypot(x - POND_CENTER.x, z - POND_CENTER.z) < POND_RADIUS + 1.8) continue;
+    if (Math.hypot(x + 4.4, z - 13.8) < 2.8) continue;
 
-    // Ensure comfortable spacing from existing cats
+    // Comfortable wide spacing between cats
     let tooClose = false;
     for (const c of existingCats) {
-      if (c.position && Math.hypot(c.position.x - x, c.position.z - z) < 2.15) {
+      if (c.position && Math.hypot(c.position.x - x, c.position.z - z) < 3.15) {
         tooClose = true;
         break;
       }
@@ -1570,7 +1572,7 @@ export function computeCatMeadowPosition(existingCats) {
   }
   const fallbackAngle = Math.random() * Math.PI * 2;
   return {
-    x: Number((Math.cos(fallbackAngle) * 10).toFixed(2)),
-    z: Number((Math.sin(fallbackAngle) * 10).toFixed(2)),
+    x: Number((Math.cos(fallbackAngle) * 14).toFixed(2)),
+    z: Number((Math.sin(fallbackAngle) * 14).toFixed(2)),
   };
 }

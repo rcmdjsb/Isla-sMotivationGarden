@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-export const POND_CENTER = { x: -16.8, z: 1.8 };
-export const POND_RADIUS = 5.4;
+export const POND_CENTER = { x: -33.5, z: 2.5 };
+export const POND_RADIUS = 5.8;
 
 export const SPECIAL_FISH_TIERS = [
   {

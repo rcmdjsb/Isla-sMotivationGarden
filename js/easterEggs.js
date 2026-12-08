@@ -14,8 +14,8 @@ export const ISLA_EASTER_EGGS = [
       "Your name comes from Islay (pronounced 'Eye-la', spelled Ìle in Scottish Gaelic)—a wild, emerald-green island off the coast of Scotland known as the 'Queen of the Hebrides'! It's famous for crashing ocean waves, golden beaches, soaring eagles, and ancient hilltop castles.",
     funFact:
       "In ancient Gaelic, Islay was linked to flowing water and rugged rocky shores—the perfect name for an adventurer!",
-    hint: "Peek near the mossy boulders and red mushrooms northwest of Momma Aurelia.",
-    position: { x: -9.4, z: -6.1 },
+    hint: "Peek near the mossy boulders and red mushrooms in the northwest pine grove.",
+    position: { x: -19.2, z: -11.9 },
     rotY: 0.7,
     bonusPoints: 15,
   },
@@ -30,8 +30,8 @@ export const ISLA_EASTER_EGGS = [
       "According to ancient Scottish Hebridean folklore, a fearless giant princess named Yula (or Iula) traveled across the stormy northern seas looking for adventure! As she walked, magical stones tumbled from her apron to create islands—and the grandest, final stone she dropped became the Isle of Islay, giving your name its legendary story.",
     funFact:
       "Islay's ancient lochs were also said to be home to magical shape-shifting water horses called kelpies!",
-    hint: "Look atop the mossy rocks near the northeast pine and blossom trees.",
-    position: { x: 9.7, z: -5.4 },
+    hint: "Look beside the mossy rocks near the northeast blossom grove and Wow in the World.",
+    position: { x: 20.1, z: -11.0 },
     rotY: -0.9,
     bonusPoints: 15,
   },
@@ -47,7 +47,7 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "Not many names carry a double meaning in nature—both a sunlit island AND a winding river!",
     hint: "Stroll all the way around to the quiet far bank of the big Lakeside Fish Pond.",
-    position: { x: -20.8, z: -2.5 },
+    position: { x: -38.4, z: -2.2 },
     rotY: 0.9,
     bonusPoints: 15,
   },
@@ -62,8 +62,8 @@ export const ISLA_EASTER_EGGS = [
       "Isla St Clair is a celebrated Scottish folk singer, storyteller, and actress who grew up learning ancient Scottish ballads and legends from her family! She shared centuries-old songs and stories with audiences all over the world—proving that Islas have storytelling magic in their hearts.",
     funFact:
       "She even hosted a beloved British TV game show and recorded whole albums of traditional folk tales!",
-    hint: "Check quietly behind the wooden Reading Bench on the sunny eastern edge.",
-    position: { x: 8.6, z: 8.6 },
+    hint: "Check quietly behind the wooden Reading Bench along the lane toward Isla's Reading House.",
+    position: { x: 16.4, z: 14.9 },
     rotY: -2.1,
     bonusPoints: 15,
   },
@@ -79,7 +79,7 @@ export const ISLA_EASTER_EGGS = [
     funFact:
       "Before becoming an actress, she wrote her very first books as a teenager because she loved making people laugh!",
     hint: "Look near the southern blossom tree and mossy stones past the entrance sign.",
-    position: { x: -9.6, z: 10.6 },
+    position: { x: -16.8, z: 18.8 },
     rotY: 0.5,
     bonusPoints: 15,
   },
@@ -94,8 +94,8 @@ export const ISLA_EASTER_EGGS = [
       "For hundreds of years, your name was a rare, treasured Scottish secret—first spelled 'Ilay' in the 1700s (like Ilay Campbell, one of Scotland's most famous judges!) before blossoming into the graceful spelling 'Isla.' Today it's even carried by British royalty—Isla Phillips, great-granddaughter of Queen Elizabeth II!",
     funFact:
       "For centuries almost nobody outside Scotland knew the name Isla—now it's celebrated all around the globe!",
-    hint: "Explore the mossy boulders and pine trees behind Momma Aurelia's blossom arch.",
-    position: { x: 3.4, z: -11.9 },
+    hint: "Explore the mossy boulders and pine trees far behind Momma Aurelia's blossom arch.",
+    position: { x: 6.2, z: -25.4 },
     rotY: 0.15,
     bonusPoints: 15,
   },

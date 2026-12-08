@@ -1,23 +1,24 @@
 import * as THREE from "three";
 
-// Height function: flat walkable central clearing + flat lakeside terrace for the pond outside the meadow,
-// surrounded by gentle rolling hills around the outer perimeter
+// Height function: spacious 2x walkable central meadow (r <= 36) + flat lakeside terrace (pond)
+// + flat cottage terrace (Reading House outside the meadow), surrounded by rolling hills!
 export function getGroundHeight(x, z) {
-  const distPond = Math.hypot(x + 16.8, z - 1.8);
+  const distPond = Math.hypot(x + 33.5, z - 2.5);
+  const distHouse = Math.hypot(x - 28.5, z - 18.5);
   const r = Math.hypot(x, z);
-  if (r <= 18 || distPond <= 7.8) return 0;
+  if (r <= 36 || distPond <= 9.5 || distHouse <= 8.5) return 0;
 
-  // Smooth blend from flat lakeside terrace into surrounding hills
-  const meadowT = Math.min(1, Math.max(0, (r - 18) / 24));
-  const pondT = Math.min(1, Math.max(0, (distPond - 7.8) / 9));
-  const t = Math.min(meadowT, pondT);
+  const meadowT = Math.min(1, Math.max(0, (r - 36) / 34));
+  const pondT = Math.min(1, Math.max(0, (distPond - 9.5) / 14));
+  const houseT = Math.min(1, Math.max(0, (distHouse - 8.5) / 14));
+  const t = Math.min(meadowT, pondT, houseT);
   const smooth = t * t * (3 - 2 * t);
   const hills =
-    Math.sin(x * 0.09) * Math.cos(z * 0.08) * 2.2 +
-    Math.sin(x * 0.045 + z * 0.05) * 1.9 +
-    Math.cos(r * 0.12) * 0.8 +
-    2.4;
-  return smooth * Math.max(0.2, hills);
+    Math.sin(x * 0.055) * Math.cos(z * 0.05) * 3.0 +
+    Math.sin(x * 0.03 + z * 0.035) * 2.4 +
+    Math.cos(r * 0.08) * 1.1 +
+    3.0;
+  return smooth * Math.max(0.25, hills);
 }
 
 function createMeadowTexture() {
@@ -84,13 +85,13 @@ function createMeadowTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(9, 9);
+  tex.repeat.set(18, 18);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 function createSkyDome() {
-  const geo = new THREE.SphereGeometry(120, 32, 20);
+  const geo = new THREE.SphereGeometry(210, 32, 20);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -380,11 +381,15 @@ function createCentralSanctuary() {
 
   // Stepping stone path leading from the entrance toward Momma Cat
   const pathPoints = [
-    [0, 4.4], [0.3, 5.7], [-0.2, 7.0], [0.2, 8.3], [-0.25, 9.6], [0.1, 11.0], [-0.1, 12.4], [0.2, 13.8],
+    [0, 4.6], [0.3, 6.2], [-0.2, 7.8], [0.2, 9.4], [-0.2, 11.0], [0.15, 12.6], [-0.1, 14.2], [0.2, 15.8], [0, 17.5],
   ];
-  // Winding meadow footpath leading west out to the lakeside Fish Pond & Auntie Juniper!
+  // Winding meadow footpath leading west all the way out to the Lakeside Fish Pond & Auntie Juniper
   const pondPathPoints = [
-    [-4.3, 1.5], [-5.7, 1.8], [-7.1, 1.5], [-8.5, 1.9], [-9.9, 1.7],
+    [-5.5, 1.4], [-8.2, 1.8], [-11.0, 1.5], [-13.8, 2.0], [-16.6, 1.8], [-19.4, 2.2], [-22.2, 2.0], [-24.8, 2.3],
+  ];
+  // Winding garden path leading southeast out to Isla's Reading House
+  const housePathPoints = [
+    [4.5, 6.2], [7.2, 8.0], [10.0, 9.8], [13.0, 11.4], [16.2, 12.8], [19.4, 14.2], [22.4, 15.6],
   ];
   for (let i = 0; i < pathPoints.length; i++) {
     const [px, pz] = pathPoints[i];
@@ -398,17 +403,19 @@ function createCentralSanctuary() {
     stepStone.receiveShadow = true;
     group.add(stepStone);
   }
-  for (let i = 0; i < pondPathPoints.length; i++) {
-    const [px, pz] = pondPathPoints[i];
-    const stepStone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.48 + (i % 2) * 0.08, 0.56, 0.09, 10),
-      stoneMat
-    );
-    stepStone.scale.set(1.15, 1, 0.78);
-    stepStone.rotation.y = (i * 0.6) % Math.PI;
-    stepStone.position.set(px, 0.04, pz);
-    stepStone.receiveShadow = true;
-    group.add(stepStone);
+  for (const trail of [pondPathPoints, housePathPoints]) {
+    for (let i = 0; i < trail.length; i++) {
+      const [px, pz] = trail[i];
+      const stepStone = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.52 + (i % 2) * 0.08, 0.6, 0.09, 10),
+        stoneMat
+      );
+      stepStone.scale.set(1.15, 1, 0.8);
+      stepStone.rotation.y = (i * 0.6) % Math.PI;
+      stepStone.position.set(px, 0.04, pz);
+      stepStone.receiveShadow = true;
+      group.add(stepStone);
+    }
   }
 
   return { group, lanternLights };
@@ -732,17 +739,17 @@ function createWildflowers() {
 
   const bloomMats = colors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 }));
 
-  // Scatter 170 lush wildflower clusters around the clearing
-  for (let i = 0; i < 170; i++) {
+  // Scatter 260 lush wildflower clusters spaciously across the 2x larger meadow
+  for (let i = 0; i < 260; i++) {
     const angle = rand() * Math.PI * 2;
-    const radius = 4.5 + Math.pow(rand(), 0.75) * 26;
+    const radius = 5.5 + Math.pow(rand(), 0.75) * 42;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
 
-    // Keep the stepping-stone paths, outer Lakeside Fish Pond, and Isla's Reading Cottage clear
-    if (Math.abs(x) < 1.8 && z > 3.2 && z < 15.5) continue;
-    if (Math.hypot(x + 16.8, z - 1.8) < 6.4) continue;
-    if (Math.hypot(x - 10.6, z - 12.2) < 4.2) continue;
+    // Keep the stepping-stone paths, outer Lakeside Fish Pond, and outer Reading House clear
+    if (Math.abs(x) < 2.2 && z > 3.2 && z < 19.0) continue;
+    if (Math.hypot(x + 33.5, z - 2.5) < 7.2) continue;
+    if (Math.hypot(x - 28.5, z - 18.5) < 5.5) continue;
 
     const y = getGroundHeight(x, z);
     const cluster = new THREE.Group();
@@ -853,12 +860,12 @@ function createClouds() {
   });
 
   const positions = [
-    [-28, 22, -32, 1.4],
-    [18, 25, -38, 1.6],
-    [38, 20, -10, 1.2],
-    [-36, 24, 12, 1.3],
-    [4, 27, 28, 1.5],
-    [-16, 21, 36, 1.1],
+    [-48, 32, -56, 1.8],
+    [28, 35, -62, 2.0],
+    [62, 30, -18, 1.6],
+    [-58, 34, 22, 1.7],
+    [8, 38, 48, 1.9],
+    [-28, 31, 58, 1.5],
   ];
 
   for (const [x, y, z, s] of positions) {
@@ -912,7 +919,7 @@ function createButterflies() {
     rightPivot.add(rightWing);
 
     b.add(leftPivot, rightPivot);
-    const orbitRadius = 4.2 + (i % 5) * 2.5;
+    const orbitRadius = 6.5 + (i % 5) * 5.2;
     const centerAngle = (i / 9) * Math.PI * 2;
     b.userData = {
       leftPivot,
@@ -929,11 +936,11 @@ function createButterflies() {
 }
 
 function createPollenMotes() {
-  const count = 130;
+  const count = 200;
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const r = 1.5 + Math.random() * 22;
+    const r = 2.0 + Math.random() * 40;
     positions[i * 3] = Math.cos(angle) * r;
     positions[i * 3 + 1] = 0.5 + Math.random() * 5.2;
     positions[i * 3 + 2] = Math.sin(angle) * r;
@@ -1204,8 +1211,8 @@ export function buildMeadow(scene) {
   const sky = createSkyDome();
   scene.add(sky);
 
-  // Ground mesh with gentle surrounding hills
-  const groundGeo = new THREE.PlaneGeometry(140, 140, 96, 96);
+  // Ground mesh 2x larger (260x260) with gentle surrounding hills far out on the horizon
+  const groundGeo = new THREE.PlaneGeometry(260, 260, 128, 128);
   groundGeo.rotateX(-Math.PI / 2);
   const pos = groundGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -1232,62 +1239,63 @@ export function buildMeadow(scene) {
   // Collect solid 2D obstacle colliders { x, z, r } so Isla walks smoothly around trees, sign, bench, store & rocks!
   const obstacles = [
     // Entrance wooden sign (two posts + wide board)
-    { x: -3.3, z: 10.6, r: 1.45 },
-    { x: -4.25, z: 10.95, r: 0.65 },
-    { x: -2.35, z: 10.25, r: 0.65 },
+    { x: -4.4, z: 13.8, r: 1.45 },
+    { x: -5.35, z: 14.15, r: 0.65 },
+    { x: -3.45, z: 13.45, r: 0.65 },
     // Reading bench
-    { x: 6.8, z: 7.6, r: 1.38 },
+    { x: 14.5, z: 13.8, r: 1.38 },
     // Cat Store booth
-    { x: 8.2, z: 1.6, r: 1.9 },
+    { x: 19.5, z: 3.0, r: 1.9 },
     // Two sanctuary lantern poles
     { x: -2.75, z: 2.05, r: 0.45 },
     { x: 2.75, z: 2.05, r: 0.45 },
   ];
 
-  // Entrance sign ("Isla's Cat Clearing")
+  // Entrance sign ("Isla's Cat Clearing") spaciously placed beside the entry path
   const sign = createWoodenSign();
-  sign.position.set(-3.3, 0, 10.6);
+  sign.position.set(-4.4, 0, 13.8);
   sign.rotation.y = 0.34;
   scene.add(sign);
 
-  // Cozy reading bench near the clearing edge
+  // Cozy reading bench along the garden lane toward Isla's Reading House
   const bench = createReadingBench();
-  bench.position.set(6.8, 0, 7.6);
-  bench.rotation.y = -0.78;
+  bench.position.set(14.5, 0, 13.8);
+  bench.rotation.y = -0.82;
   scene.add(bench);
 
-  // Cozy Meadow Cat Store Boutique (for spending Paw Points on hats, collars & treats!)
+  // Cozy Meadow Cat Store Boutique spaced generously to the east
   const catStore = createCatStoreBooth();
-  catStore.position.set(8.2, 0, 1.6);
-  catStore.rotation.y = -1.22;
+  catStore.position.set(19.5, 0, 3.0);
+  catStore.rotation.y = -1.35;
   scene.add(catStore);
 
-  // Perimeter trees framing the meadow clearing & lakeside pond bank
+  // Wide perimeter trees ringing the 2x larger meadow, lakeside pond bank, and outer Reading House
   const treeSpecs = [
-    [-16, -12, "blossom", 1.15],
-    [-25, -4, "blossom", 1.35],
-    [-25, 6, "oak", 1.3],
-    [-18, 11.5, "pine", 1.2],
-    [-12, 16, "blossom", 1.0],
-    [-24, 15, "oak", 1.35],
-    [15, -13, "blossom", 1.2],
-    [19, -3, "golden", 1.15],
-    [17, 8, "oak", 1.2],
-    [16.5, 17.5, "pine", 1.15],
-    [22, 14, "blossom", 1.1],
-    [-7, -18, "pine", 1.3],
-    [0, -21, "oak", 1.4],
-    [8, -18, "golden", 1.25],
-    [-25, -19, "pine", 1.45],
-    [24, -20, "pine", 1.4],
-    [-29, 2, "blossom", 1.4],
-    [27, 3, "oak", 1.35],
-    [-19, 23, "pine", 1.35],
-    [18, 24, "oak", 1.25],
-    [-6, 25, "golden", 1.15],
-    [7, 25, "blossom", 1.1],
-    [-28, -11, "oak", 1.4],
-    [29, -9, "blossom", 1.3],
+    [-26, -24, "blossom", 1.35],
+    [-34, -14, "oak", 1.4],
+    [-42, -5, "blossom", 1.45],
+    [-43, 8, "oak", 1.4],
+    [-36, 16, "pine", 1.35],
+    [-24, 26, "blossom", 1.3],
+    [-12, 34, "golden", 1.35],
+    [12, 34, "blossom", 1.3],
+    [24, 30, "oak", 1.35],
+    [36, 26, "blossom", 1.4],
+    [38, 12, "pine", 1.4],
+    [36, -4, "oak", 1.45],
+    [32, -18, "blossom", 1.35],
+    [24, -28, "golden", 1.4],
+    [12, -34, "pine", 1.45],
+    [0, -37, "oak", 1.5],
+    [-12, -34, "pine", 1.45],
+    [-22, -30, "golden", 1.35],
+    // A few scenic inner-edge accent trees (great for cats to climb!) spaced generously apart
+    [-18, 16, "blossom", 1.2],
+    [-22, -12, "pine", 1.25],
+    [22, -14, "blossom", 1.25],
+    [25, 8, "golden", 1.2],
+    [-12, -24, "oak", 1.25],
+    [13, -24, "pine", 1.25],
   ];
 
   const treePositions = [];
@@ -1301,14 +1309,14 @@ export function buildMeadow(scene) {
     treePositions.push({ x: tx, z: tz, y: ty, scale: sc, perchY: ty + (type === "pine" ? 2.5 : 2.85) * sc });
   }
 
-  // Mossy boulders & mushrooms
+  // Mossy boulders & mushrooms spread thoughtfully around the wide meadow
   const rockMat = new THREE.MeshStandardMaterial({ color: "#9da39a", roughness: 0.94 });
   const boulderSpecs = [
-    [-9.5, -7.5, 1.1],
-    [10.2, -6.5, 0.95],
-    [-10.2, 8.8, 0.85],
-    [11.5, 2.8, 1.0],
-    [4.5, -12.5, 1.2],
+    [-19.5, -13.5, 1.2],
+    [20.5, -12.5, 1.1],
+    [-17.5, 17.5, 1.0],
+    [24.5, 4.5, 1.15],
+    [7.5, -26.5, 1.3],
   ];
   for (const [bx, bz, bs] of boulderSpecs) {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(bs, 1), rockMat);

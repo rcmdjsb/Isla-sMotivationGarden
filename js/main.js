@@ -99,9 +99,9 @@ const container = document.getElementById("scene-container");
 const scene = new THREE.Scene();
 const dayFogColor = new THREE.Color("#d9ecd8");
 const nightFogColor = new THREE.Color("#1b274d");
-scene.fog = new THREE.FogExp2(dayFogColor.getHex(), 0.0145);
+scene.fog = new THREE.FogExp2(dayFogColor.getHex(), 0.008);
 
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 240);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 360);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -122,8 +122,8 @@ sunLight.position.set(18, 28, 16);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 2;
-sunLight.shadow.camera.far = 90;
-const d = 28;
+sunLight.shadow.camera.far = 140;
+const d = 52;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
@@ -144,7 +144,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#2e3766"),
     bottom: new THREE.Color("#1e362e"),
     fog: new THREE.Color("#172245"),
-    fogDensity: 0.009,
+    fogDensity: 0.0052,
     hemiSky: new THREE.Color("#6b8ce0"),
     hemiGround: new THREE.Color("#264234"),
     hemiInt: 0.68,
@@ -164,7 +164,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#3b3e72"),
     bottom: new THREE.Color("#243d33"),
     fog: new THREE.Color("#1c264c"),
-    fogDensity: 0.0095,
+    fogDensity: 0.0055,
     hemiSky: new THREE.Color("#7896e0"),
     hemiGround: new THREE.Color("#2b4838"),
     hemiInt: 0.72,
@@ -184,7 +184,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#ffd09e"),
     bottom: new THREE.Color("#88b074"),
     fog: new THREE.Color("#f0d1c0"),
-    fogDensity: 0.013,
+    fogDensity: 0.0075,
     hemiSky: new THREE.Color("#ffd7c2"),
     hemiGround: new THREE.Color("#689455"),
     hemiInt: 0.96,
@@ -204,7 +204,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#fff3d6"),
     bottom: new THREE.Color("#9ad086"),
     fog: new THREE.Color("#d9ecd8"),
-    fogDensity: 0.0145,
+    fogDensity: 0.008,
     hemiSky: new THREE.Color("#cbe9ff"),
     hemiGround: new THREE.Color("#6da653"),
     hemiInt: 1.12,
@@ -224,7 +224,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#ffebd0"),
     bottom: new THREE.Color("#95c87e"),
     fog: new THREE.Color("#dcead2"),
-    fogDensity: 0.014,
+    fogDensity: 0.0078,
     hemiSky: new THREE.Color("#d2ecff"),
     hemiGround: new THREE.Color("#6da252"),
     hemiInt: 1.1,
@@ -244,7 +244,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#ffae6b"),
     bottom: new THREE.Color("#6b8c52"),
     fog: new THREE.Color("#dba28c"),
-    fogDensity: 0.0125,
+    fogDensity: 0.0072,
     hemiSky: new THREE.Color("#ffb899"),
     hemiGround: new THREE.Color("#5a7c45"),
     hemiInt: 0.92,
@@ -264,7 +264,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#564d80"),
     bottom: new THREE.Color("#2a4a3b"),
     fog: new THREE.Color("#222d54"),
-    fogDensity: 0.0095,
+    fogDensity: 0.0055,
     hemiSky: new THREE.Color("#7a94de"),
     hemiGround: new THREE.Color("#2f503c"),
     hemiInt: 0.74,
@@ -284,7 +284,7 @@ const TIME_KEYFRAMES = [
     horizon: new THREE.Color("#2e3766"),
     bottom: new THREE.Color("#1e362e"),
     fog: new THREE.Color("#172245"),
-    fogDensity: 0.009,
+    fogDensity: 0.0052,
     hemiSky: new THREE.Color("#6b8ce0"),
     hemiGround: new THREE.Color("#264234"),
     hemiInt: 0.68,
@@ -376,7 +376,7 @@ const auntieCat = createAuntieCat();
 scene.add(auntieCat);
 
 const isla = createIslaAvatar(avatarConfig);
-isla.position.set(0, 0, 10.2);
+isla.position.set(0, 0, 14.2);
 isla.rotation.y = Math.PI;
 scene.add(isla);
 
@@ -2396,12 +2396,12 @@ window.addEventListener("pointerup", (e) => {
     }
   }
 
-  // 2) Otherwise check meadow ground -> smooth click-to-walk (including out to the lakeside pond!)
+  // 2) Otherwise check meadow ground -> smooth click-to-walk across the 2x larger clearing, pond & outer house!
   const groundHits = raycaster.intersectObject(meadow.ground, false);
   if (groundHits.length > 0) {
     const pt = groundHits[0].point;
-    const clampedX = THREE.MathUtils.clamp(pt.x, -25.5, 20.5);
-    const clampedZ = THREE.MathUtils.clamp(pt.z, -20.5, 20.5);
+    const clampedX = THREE.MathUtils.clamp(pt.x, -45, 42);
+    const clampedZ = THREE.MathUtils.clamp(pt.z, -40, 40);
 
     if (Math.hypot(clampedX, clampedZ) < 3.6) {
       const a = Math.atan2(clampedZ, clampedX);
@@ -2502,7 +2502,7 @@ function updateIslaMovement(delta) {
   }
 
   let moving = false;
-  const walkSpeed = 5.4;
+  const walkSpeed = 6.8;
 
   if (Math.hypot(moveX, moveZ) > 0.01) {
     const len = Math.hypot(moveX, moveZ);
@@ -2536,17 +2536,18 @@ function updateIslaMovement(delta) {
     }
   }
 
-  // Keep Isla inside walkable clearing & outer lakeside pond terrace, outside Momma Cat's dais & pond water
+  // Keep Isla inside the 2x larger clearing, outer lakeside pond terrace & outer Reading House terrace
   const distFromCenter = Math.hypot(isla.position.x, isla.position.z);
   const distFromPond = Math.hypot(isla.position.x - POND_CENTER.x, isla.position.z - POND_CENTER.z);
+  const distFromHouse = Math.hypot(isla.position.x - COTTAGE_CENTER.x, isla.position.z - COTTAGE_CENTER.z);
   if (distFromCenter < 3.45) {
     const a = Math.atan2(isla.position.z, isla.position.x);
     isla.position.x = Math.cos(a) * 3.45;
     isla.position.z = Math.sin(a) * 3.45;
-  } else if (distFromCenter > 21 && distFromPond > 9.2) {
+  } else if (distFromCenter > 39 && distFromPond > 11.5 && distFromHouse > 11.5) {
     const a = Math.atan2(isla.position.z, isla.position.x);
-    isla.position.x = Math.cos(a) * 21;
-    isla.position.z = Math.sin(a) * 21;
+    isla.position.x = Math.cos(a) * 39;
+    isla.position.z = Math.sin(a) * 39;
   }
 
   if (distFromPond < POND_RADIUS + 0.5) {
@@ -2669,32 +2670,30 @@ function updateSkyAtmosphere(delta, elapsed) {
   // Sun rises ~6:00 (angle 0) -> peaks 12:30 (PI/2) -> sets ~19:00 (PI)
   const sunAngle = ((hour - 6.0) / 13.0) * Math.PI;
   const sunElev = Math.sin(sunAngle);
-  const sunX = -Math.cos(sunAngle) * 76;
-  const sunY = sunElev * 64;
-  const sunZ = -58;
+  const sunX = -Math.cos(sunAngle) * 125;
+  const sunY = sunElev * 105;
+  const sunZ = -95;
   meadow.celestial.sunGroup.position.set(sunX, sunY, sunZ);
-  meadow.celestial.sunGroup.visible = sunY > -6 && blend < 0.72;
+  meadow.celestial.sunGroup.visible = sunY > -8 && blend < 0.72;
   if (sunElev > 0.05) {
     sunLight.position.set(
-      THREE.MathUtils.clamp(sunX * 0.35, -24, 24),
-      Math.max(10, sunY * 0.55),
-      16
+      THREE.MathUtils.clamp(sunX * 0.3, -38, 38),
+      Math.max(16, sunY * 0.5),
+      26
     );
   } else {
-    // Soft moonlit overhead angle at night
-    sunLight.position.set(-14, 24, 14);
+    sunLight.position.set(-20, 32, 20);
   }
 
-  // Moon rises ~19:00 and arcs gracefully across the night sky until ~6:00
   const nightHours = hour >= 19.0 ? hour - 19.0 : hour + 5.0;
   const moonAngle = (nightHours / 11.0) * Math.PI;
-  const moonY = Math.sin(moonAngle) * 56;
-  const moonX = -Math.cos(moonAngle) * 70;
+  const moonY = Math.sin(moonAngle) * 92;
+  const moonX = -Math.cos(moonAngle) * 112;
   const moonVisible = (hour >= 18.2 || hour <= 6.5) || blend > 0.35;
   meadow.celestial.moonGroup.position.set(
-    blend > 0.4 ? -28 : moonX,
-    blend > 0.4 ? 42 : Math.max(8, moonY),
-    -68
+    blend > 0.4 ? -45 : moonX,
+    blend > 0.4 ? 66 : Math.max(14, moonY),
+    -110
   );
   meadow.celestial.moonGroup.visible = moonVisible && meadow.celestial.moonGroup.position.y > 0;
 
@@ -2811,7 +2810,7 @@ function animate() {
 
   for (const c of meadow.clouds.children) {
     c.position.x += c.userData.speed * delta;
-    if (c.position.x > 64) c.position.x = -64;
+    if (c.position.x > 110) c.position.x = -110;
   }
 
   for (const b of meadow.butterflies) {

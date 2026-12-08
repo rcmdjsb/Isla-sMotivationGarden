@@ -616,7 +616,7 @@ function createBackgroundTwinkleStars() {
   for (let i = 0; i < count; i++) {
     const theta = Math.random() * Math.PI * 2;
     const phi = Math.random() * Math.PI * 0.46 + 0.06;
-    const r = 92 + Math.random() * 14;
+    const r = 155 + Math.random() * 20;
     positions[i * 3] = Math.sin(theta) * Math.cos(phi) * r;
     positions[i * 3 + 1] = Math.sin(phi) * r;
     positions[i * 3 + 2] = -Math.cos(theta) * Math.cos(phi) * r;
@@ -652,13 +652,14 @@ export function buildCatConstellations(scene) {
     const pattern = CAT_STAR_PATTERNS[info.pose] || CAT_STAR_PATTERNS.curious;
     const group = new THREE.Group();
 
-    const x = Math.sin(info.azimuth) * Math.cos(info.elevation) * info.distance;
-    const y = Math.sin(info.elevation) * info.distance + 4.5;
-    const z = -Math.cos(info.azimuth) * Math.cos(info.elevation) * info.distance;
+    const skyDist = info.distance * 1.55;
+    const x = Math.sin(info.azimuth) * Math.cos(info.elevation) * skyDist;
+    const y = Math.sin(info.elevation) * skyDist + 6.0;
+    const z = -Math.cos(info.azimuth) * Math.cos(info.elevation) * skyDist;
     group.position.set(x, y, z);
-    group.lookAt(0, 2.2, 6);
+    group.lookAt(0, 2.5, 10);
 
-    const scale = 1.85;
+    const scale = 2.75;
 
     const nebulaTex = createNebulaBackdropTexture(info.nebulaColor);
     const nebulaSprite = new THREE.Sprite(
@@ -670,7 +671,7 @@ export function buildCatConstellations(scene) {
         fog: false,
       })
     );
-    nebulaSprite.scale.set(15.5, 12.8, 1);
+    nebulaSprite.scale.set(22.5, 18.5, 1);
     nebulaSprite.position.set(0.3, 0.3, -0.4);
     group.add(nebulaSprite);
 
@@ -707,7 +708,7 @@ export function buildCatConstellations(scene) {
         fog: false,
       });
       const star = new THREE.Sprite(smat);
-      const baseSize = isBright ? 2.05 : 1.3;
+      const baseSize = isBright ? 3.0 : 1.9;
       star.scale.set(baseSize, baseSize, 1);
       star.position.set(sx * scale, sy * scale, 0.12);
       star.userData = { baseSize, phase: idx * 1.9 + sIdx * 0.85 };
@@ -720,13 +721,14 @@ export function buildCatConstellations(scene) {
       info.shortLabel,
       info.starColor
     );
-    labelSprite.position.set(0.2, -5.3, 0.2);
+    labelSprite.position.set(0.2, -7.8, 0.2);
+    labelSprite.scale.set(13.8, 3.6, 1);
     labelSprite.userData = { constellationId: info.id };
     group.add(labelSprite);
     clickTargets.push(labelSprite);
 
     const hitPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(13.8, 10.8),
+      new THREE.PlaneGeometry(20.0, 15.8),
       new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
     );
     hitPlane.position.set(0.3, 0.1, 0.25);
@@ -785,8 +787,8 @@ export function animateCatConstellations(constellations, elapsed, delta, starlig
       Math.min(1, delta * 8)
     );
 
-    const targetLabelScaleX = u.hovered ? 10.2 : 9.4;
-    const targetLabelScaleY = u.hovered ? 2.65 : 2.45;
+    const targetLabelScaleX = u.hovered ? 15.0 : 13.8;
+    const targetLabelScaleY = u.hovered ? 3.9 : 3.6;
     u.labelSprite.scale.x = THREE.MathUtils.lerp(u.labelSprite.scale.x, targetLabelScaleX, Math.min(1, delta * 10));
     u.labelSprite.scale.y = THREE.MathUtils.lerp(u.labelSprite.scale.y, targetLabelScaleY, Math.min(1, delta * 10));
   }

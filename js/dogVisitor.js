@@ -221,7 +221,7 @@ export function createDogAndBallController(scene, getGroundHeight, callbacks) {
   function pickOuterSpawnPoint() {
     const angles = [-2.4, -1.0, 0.85, 2.35];
     const a = angles[Math.floor(Math.random() * angles.length)] + (Math.random() - 0.5) * 0.4;
-    const r = 25;
+    const r = 38;
     return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
   }
 
@@ -281,7 +281,7 @@ export function createDogAndBallController(scene, getGroundHeight, callbacks) {
 
     // Run straight away from Isla toward the outer hills
     const angleAway = Math.atan2(dog.position.z - callbacks.getIslaPos().z, dog.position.x - callbacks.getIslaPos().x);
-    state.exitPoint = new THREE.Vector3(Math.cos(angleAway) * 28, 0, Math.sin(angleAway) * 28);
+    state.exitPoint = new THREE.Vector3(Math.cos(angleAway) * 44, 0, Math.sin(angleAway) * 44);
     callbacks.onDogShooed?.(reason);
   }
 
@@ -387,8 +387,8 @@ export function createDogAndBallController(scene, getGroundHeight, callbacks) {
         scareDogAway("ball");
       }
     } else if (state.mode === "fleeing") {
-      moveSpeed = 6.8;
-      if (Math.hypot(dog.position.x, dog.position.z) > 26) {
+      moveSpeed = 8.0;
+      if (Math.hypot(dog.position.x, dog.position.z) > 41) {
         dog.visible = false;
         state.mode = "hidden";
         state.nextVisitTimer = 48 + Math.random() * 35;

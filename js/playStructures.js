@@ -1,14 +1,14 @@
 import * as THREE from "three";
 
-// Dedicated scenic, collision-free spots in the clearing for each toy & play structure
+// Dedicated spacious, collision-free spots across the 2x larger clearing for each toy & play structure
 export const STRUCTURE_SPOTS = {
-  "toy-yarn": { x: -3.2, z: 6.4, rotY: 0.4 },
-  "toy-feather": { x: 3.4, z: 6.1, rotY: -0.5 },
-  "toy-mouse": { x: -4.4, z: -5.2, rotY: 0.2 },
-  "toy-box": { x: 4.6, z: -4.8, rotY: -0.6 },
-  "struct-tower": { x: 7.4, z: -4.6, rotY: -0.8 },
-  "struct-wheel": { x: -7.4, z: -4.8, rotY: 0.72 },
-  "struct-catio": { x: 0.0, z: -10.8, rotY: 0.0 },
+  "toy-yarn": { x: -8.2, z: 10.2, rotY: 0.4 },
+  "toy-feather": { x: 8.6, z: 9.8, rotY: -0.5 },
+  "toy-mouse": { x: -10.5, z: -8.5, rotY: 0.2 },
+  "toy-box": { x: 10.5, z: -8.2, rotY: -0.6 },
+  "struct-tower": { x: 18.0, z: -7.5, rotY: -0.8 },
+  "struct-wheel": { x: -18.0, z: -7.2, rotY: 0.72 },
+  "struct-catio": { x: 0.0, z: -22.5, rotY: 0.0 },
 };
 
 function createStructureLabel(text, borderColor = "#d98b3c") {

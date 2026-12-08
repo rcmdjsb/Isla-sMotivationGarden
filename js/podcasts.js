@@ -14,8 +14,8 @@ export const PODCAST_STATIONS = [
     channelUrl: "https://www.youtube.com/@natgeokids",
     channelLabel: "More on Nat Geo Kids YouTube ↗",
     accentColor: "#e6b84c",
-    position: { x: -6.2, z: -2.0 },
-    rotY: 0.55,
+    position: { x: -16.5, z: -15.5 },
+    rotY: 0.72,
     episodes: [
       {
         title: "How to Defeat a Monster ft. Perseus & Pegasus",
@@ -54,8 +54,8 @@ export const PODCAST_STATIONS = [
     channelUrl: "https://www.youtube.com/@WowInTheWorld",
     channelLabel: "More on Wow in the World YouTube ↗",
     accentColor: "#4fb8d6",
-    position: { x: 5.8, z: -1.4 },
-    rotY: -0.65,
+    position: { x: 16.5, z: -15.0 },
+    rotY: -0.78,
     episodes: [
       {
         title: "Do We Really Have to Practice, Practice, Practice?!",
