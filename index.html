@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Isla's Cat Clearing — A 3D Reading Meadow</title>
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
@@ -81,7 +81,7 @@
   <!-- Celebratory Toast when a new cat arrives -->
   <div id="celebration-toast" class="celebration-toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Bottom Controls Pill + Quick Play Actions -->
+  <!-- Bottom Controls Pill + Quick Play Actions (Desktop) -->
   <footer class="hud-bottom">
     <div class="bottom-bar-wrap">
       <div class="controls-hint">
@@ -98,6 +98,32 @@
       </button>
     </div>
   </footer>
+
+  <!-- Mobile / Touch On-Screen Virtual Joystick & Action Buttons -->
+  <div id="mobile-controls" class="mobile-controls" aria-label="Touch Controls">
+    <div class="joystick-zone" id="mobile-joystick" role="application" aria-label="Virtual Joystick — Drag to walk Isla">
+      <div class="joystick-base">
+        <span class="joy-arrow joy-up" aria-hidden="true">▲</span>
+        <span class="joy-arrow joy-down" aria-hidden="true">▼</span>
+        <span class="joy-arrow joy-left" aria-hidden="true">◀</span>
+        <span class="joy-arrow joy-right" aria-hidden="true">▶</span>
+        <div class="joystick-knob" id="mobile-joystick-knob">🐾</div>
+      </div>
+    </div>
+
+    <div class="mobile-look-tip" aria-hidden="true">Drag to look • Pinch to zoom</div>
+
+    <div class="mobile-action-pad">
+      <button type="button" class="mobile-action-btn mobile-ball-btn" id="btn-mobile-ball" aria-label="Throw Tennis Ball">
+        <span class="mobile-action-icon" aria-hidden="true">🎾</span>
+        <span class="mobile-action-label">Ball</span>
+      </button>
+      <button type="button" class="mobile-action-btn mobile-jump-btn" id="btn-mobile-jump" aria-label="Jump">
+        <span class="mobile-action-icon" aria-hidden="true">🦘</span>
+        <span class="mobile-action-label">Jump</span>
+      </button>
+    </div>
+  </div>
 
   <!-- =========================================================
        DIALOG 1: WISE OLD MOMMA CAT & READING SCIENCE WISDOM
@@ -216,15 +242,27 @@
           ></textarea>
         </div>
 
-        <div class="cat-preview-box">
-          <div class="preview-swatch" id="preview-swatch" aria-hidden="true"></div>
-          <div class="preview-meta">
-            <strong>Your New Cat's Magical Look</strong>
-            <p id="preview-traits-text">Ginger Marmalade Tabby with Emerald Green eyes and a daisy flower crown</p>
+        <div class="cat-preview-box cat-preview-rich">
+          <div class="cat-preview-top">
+            <div class="preview-swatch" id="preview-swatch" aria-hidden="true"></div>
+            <div class="preview-meta">
+              <strong id="preview-breed-heading">🦁 Maine Coon • Tiger Tabby Stripes</strong>
+              <p id="preview-traits-text">Ginger Marmalade with Emerald Green eyes and a daisy flower crown</p>
+            </div>
+            <button type="button" class="btn btn-small btn-cream" id="btn-reroll-look">
+              ✨ New Look
+            </button>
           </div>
-          <button type="button" class="btn btn-small btn-cream" id="btn-reroll-look">
-            ✨ New Look
-          </button>
+          <div class="cat-preview-pickers">
+            <label class="mini-picker">
+              <span>Breed</span>
+              <select id="select-cat-breed" aria-label="Choose Cat Breed"></select>
+            </label>
+            <label class="mini-picker">
+              <span>Pattern</span>
+              <select id="select-cat-pattern" aria-label="Choose Coat Pattern"></select>
+            </label>
+          </div>
         </div>
 
         <div class="dialog-footer">

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { COAT_STYLES, EYE_COLORS } from "./readingData.js";
+import { EYE_COLORS, resolveCatAppearance } from "./readingData.js";
 import { POND_CENTER, POND_RADIUS } from "./pond.js";
 
 function createNoteSprite(symbol = "♪", color = "#ffe47a") {
@@ -987,163 +987,649 @@ export function refreshCatEquipment(catMesh, catRecord) {
   const hatMesh = buildHatMesh(hat, accent);
   if (hatMesh) u.hatSlot.add(hatMesh);
 
-  const collarMesh = buildCollarMesh(collar, 0.57, accent);
+  const collarMesh = buildCollarMesh(collar, u.neckY ?? 0.57, accent);
   if (collarMesh) u.collarSlot.add(collarMesh);
+}
+
+// Procedural CanvasTexture generator for vivid, unmistakable coat patterns!
+const patternTextureCache = new Map();
+
+function createCatPatternTexture(patternId, coat) {
+  const key = `${patternId}:${coat.id}`;
+  if (patternTextureCache.has(key)) return patternTextureCache.get(key);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  const base = coat.primary;
+  const sec = coat.secondary;
+  const stripe = coat.stripes || coat.secondary;
+  const patch = coat.patch || coat.stripes || coat.secondary;
+
+  // Base fill
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 256, 256);
+
+  if (patternId === "tabby-stripes") {
+    // Mackerel tiger stripes + dark dorsal spine line
+    ctx.fillStyle = stripe;
+    for (let i = 0; i < 9; i++) {
+      const y = 14 + i * 28;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 256; x += 32) {
+        ctx.lineTo(x, y + Math.sin((x / 256) * Math.PI * 4 + i) * 7);
+      }
+      ctx.lineTo(256, y + 11);
+      for (let x = 256; x >= 0; x -= 32) {
+        ctx.lineTo(x, y + 11 + Math.sin((x / 256) * Math.PI * 4 + i) * 7);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Soft lighter belly band
+    ctx.fillStyle = sec;
+    ctx.globalAlpha = 0.42;
+    ctx.fillRect(0, 0, 42, 256);
+    ctx.fillRect(214, 0, 42, 256);
+    ctx.globalAlpha = 1;
+  } else if (patternId === "spotted") {
+    // Bengal / Ocicat two-tone leopard rosettes!
+    const rosettes = [
+      [38, 36, 20], [110, 28, 22], [190, 40, 19], [238, 92, 18],
+      [62, 92, 23], [148, 86, 21], [28, 152, 20], [104, 150, 24],
+      [184, 146, 22], [236, 194, 19], [58, 214, 21], [144, 216, 22],
+      [210, 224, 17],
+    ];
+    for (const [rx, ry, r] of rosettes) {
+      ctx.fillStyle = stripe;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, r * 1.05, r * 0.85, (rx % 5) * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = patch;
+      ctx.beginPath();
+      ctx.ellipse(rx + 2, ry + 1, r * 0.58, r * 0.46, (rx % 5) * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (patternId === "calico") {
+    // Bold bright storybook tricolor patches on warm cream base
+    ctx.fillStyle = "#faf6ef";
+    ctx.fillRect(0, 0, 256, 256);
+    const orangePatches = [
+      [48, 52, 52, 42, 0.3],
+      [194, 86, 56, 46, -0.4],
+      [88, 198, 54, 44, 0.5],
+      [215, 220, 40, 34, 0.2],
+    ];
+    ctx.fillStyle = "#e6853c";
+    for (const [x, y, rx, ry, rot] of orangePatches) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const darkPatches = [
+      [152, 36, 46, 36, -0.2],
+      [40, 146, 48, 40, 0.4],
+      [172, 176, 50, 38, -0.35],
+    ];
+    ctx.fillStyle = "#353038";
+    for (const [x, y, rx, ry, rot] of darkPatches) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (patternId === "tuxedo") {
+    // Sleek dark formal jacket with crisp white belly/front panel
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "#fcfaf5";
+    ctx.beginPath();
+    ctx.ellipse(128, 128, 44, 124, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (patternId === "colorpoint") {
+    // Creamy Siamese / Ragdoll coat with soft toasted shading toward ends
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, sec);
+    grad.addColorStop(0.24, base);
+    grad.addColorStop(0.76, base);
+    grad.addColorStop(1, sec);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+  } else if (patternId === "bicolor") {
+    // Playful cow-spot irregular saddle & blotches over bright cream
+    ctx.fillStyle = "#fcf9f2";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = base === "#faf8f4" ? "#4b464f" : base;
+    const spots = [
+      [62, 66, 56, 46, 0.3],
+      [196, 54, 48, 40, -0.4],
+      [152, 148, 66, 52, 0.2],
+      [42, 198, 52, 42, -0.3],
+      [212, 214, 44, 34, 0.5],
+    ];
+    for (const [x, y, rx, ry, rot] of spots) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (patternId === "tortie") {
+    // Rich autumn tortoiseshell marbling & brindle flecks
+    ctx.fillStyle = "#3a2d2b";
+    ctx.fillRect(0, 0, 256, 256);
+    const tones = ["#e2893b", "#d1a34b", "#8a4b25", "#f0b86e", "#241b1a"];
+    for (let i = 0; i < 72; i++) {
+      const fx = ((i * 53 + 19) % 256);
+      const fy = ((i * 97 + 31) % 256);
+      const rw = 10 + (i % 18);
+      const rh = 6 + ((i * 7) % 14);
+      ctx.fillStyle = tones[i % tones.length];
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, rw, rh, (i % 6) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (patternId === "marbled") {
+    // Classic bullseye / cinnamon-roll swirling tabby whorls!
+    ctx.strokeStyle = stripe;
+    ctx.lineWidth = 11;
+    for (const [cx, cy] of [[68, 76], [188, 76], [68, 184], [188, 184]]) {
+      for (const r of [14, 34, 52]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = patch;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(128, 0);
+    ctx.lineTo(128, 256);
+    ctx.stroke();
+  } else if (patternId === "mitted") {
+    // Snowshoe: rich coat with bright snowy underside & soft cream highlights
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "#fcfaf5";
+    ctx.fillRect(0, 0, 48, 256);
+    ctx.fillRect(208, 0, 48, 256);
+  } else {
+    // Velvety solid shimmer with gentle painterly fur warmth
+    const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 165);
+    grad.addColorStop(0, sec);
+    grad.addColorStop(0.55, base);
+    grad.addColorStop(1, base);
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.globalAlpha = 1;
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  patternTextureCache.set(key, tex);
+  return tex;
+}
+
+function buildBreedEar(side, breed, earMat, innerEarMat, tuftMat) {
+  const ear = new THREE.Group();
+  const s = breed.earSize || 1.0;
+
+  if (breed.earStyle === "folded") {
+    // Scottish Fold: adorable folded-down floppy ears!
+    ear.position.set(side * 0.165, 0.21, 0.04);
+    ear.rotation.z = -side * 0.68;
+    ear.rotation.x = 0.72;
+    ear.rotation.y = side * 0.24;
+
+    const flap = new THREE.Mesh(new THREE.ConeGeometry(0.115 * s, 0.18 * s, 5), earMat);
+    flap.scale.set(1.05, 0.85, 0.65);
+    flap.castShadow = true;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.068 * s, 0.11 * s, 5), innerEarMat);
+    inner.position.set(0, -0.015, 0.025);
+    ear.add(flap, inner);
+  } else if (breed.earStyle === "bat") {
+    // Sphynx: iconic huge flared bat-like ears!
+    ear.position.set(side * 0.185, 0.23, -0.01);
+    ear.rotation.z = -side * 0.44;
+    ear.rotation.y = side * 0.26;
+
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.125 * s, 0.25 * s, 4), earMat);
+    outer.scale.set(1.08, 1.08, 0.52);
+    outer.castShadow = true;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.088 * s, 0.19 * s, 4), innerEarMat);
+    inner.scale.set(1.05, 1.05, 0.45);
+    inner.position.set(0, -0.01, 0.032);
+    ear.add(outer, inner);
+  } else if (breed.earStyle === "tall") {
+    // Siamese: sleek tall flared wedge ears
+    ear.position.set(side * 0.175, 0.24, -0.01);
+    ear.rotation.z = -side * 0.36;
+    ear.rotation.y = side * 0.24;
+
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.105 * s, 0.24 * s, 4), earMat);
+    outer.scale.set(0.95, 1.12, 0.68);
+    outer.castShadow = true;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.064 * s, 0.16 * s, 4), innerEarMat);
+    inner.position.set(0, -0.015, 0.034);
+    ear.add(outer, inner);
+  } else if (breed.earStyle === "tiny") {
+    // Persian: tiny cute low-set rounded ears
+    ear.position.set(side * 0.18, 0.19, 0.0);
+    ear.rotation.z = -side * 0.42;
+    ear.rotation.y = side * 0.18;
+
+    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.095 * s, 10, 8), earMat);
+    outer.scale.set(1.05, 1.1, 0.68);
+    outer.castShadow = true;
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.055 * s, 8, 6), innerEarMat);
+    inner.position.set(0, -0.005, 0.038);
+    ear.add(outer, inner);
+  } else if (breed.earStyle === "rounded") {
+    // Bengal / British Shorthair: softly rounded teddy/wildcat ears
+    ear.position.set(side * 0.165, 0.215, -0.01);
+    ear.rotation.z = -side * 0.28;
+    ear.rotation.y = side * 0.2;
+
+    const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.072 * s, 0.09 * s, 6, 8), earMat);
+    outer.scale.set(1.12, 1.0, 0.68);
+    outer.castShadow = true;
+    const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.044 * s, 0.055 * s, 5, 6), innerEarMat);
+    inner.position.set(0, -0.01, 0.034);
+    ear.add(outer, inner);
+  } else {
+    // Classic or Lynx-Tufted (Maine Coon / American Bobtail)
+    ear.position.set(side * 0.165, 0.225, -0.01);
+    ear.rotation.z = -side * 0.26;
+    ear.rotation.y = side * 0.2;
+
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.11 * s, 0.22 * s, 4), earMat);
+    outer.castShadow = true;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065 * s, 0.14 * s, 4), innerEarMat);
+    inner.position.set(0, -0.015, 0.036);
+    ear.add(outer, inner);
+
+    if (breed.earStyle === "tufted") {
+      // Lynx-like ear tip tufts!
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.032 * s, 0.095 * s, 5), tuftMat);
+      tuft.position.set(0, 0.135 * s, 0);
+      tuft.rotation.z = side * 0.12;
+      ear.add(tuft);
+    }
+  }
+  return ear;
+}
+
+function buildBreedTail(breed, patternId, primaryMat, patternedMat, secondaryMat, stripeMat, whiteMat) {
+  const tailPivot = new THREE.Group();
+  const tailBaseMat =
+    patternId === "colorpoint"
+      ? secondaryMat
+      : patternId === "spotted" || patternId === "tabby-stripes" || patternId === "calico" || patternId === "tortie" || patternId === "marbled"
+        ? patternedMat
+        : primaryMat;
+
+  if (breed.tailStyle === "bobtail") {
+    // American Bobtail: unmistakable fluffy pom-pom bobbed tail!
+    const nub = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), tailBaseMat);
+    nub.scale.set(1.0, 1.15, 1.05);
+    nub.position.set(0, 0.09, -0.08);
+    nub.castShadow = true;
+    const puff = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 10, 8),
+      patternId === "mitted" ? whiteMat : secondaryMat
+    );
+    puff.position.set(0, 0.17, -0.11);
+    tailPivot.add(nub, puff);
+    return tailPivot;
+  }
+
+  let curvePoints;
+  let radius = 0.058;
+
+  if (breed.tailStyle === "slender") {
+    radius = 0.036;
+    curvePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.16, -0.24),
+      new THREE.Vector3(0, 0.46, -0.34),
+      new THREE.Vector3(0, 0.72, -0.2),
+    ];
+  } else if (breed.tailStyle === "curled-tip") {
+    radius = 0.034;
+    curvePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.18, -0.22),
+      new THREE.Vector3(0, 0.48, -0.28),
+      new THREE.Vector3(0, 0.64, -0.12),
+      new THREE.Vector3(0, 0.56, -0.02),
+    ];
+  } else if (breed.tailStyle === "plume" || breed.tailStyle === "bottle-brush") {
+    radius = breed.tailStyle === "bottle-brush" ? 0.095 : 0.082;
+    curvePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.2, -0.2),
+      new THREE.Vector3(0, 0.5, -0.26),
+      new THREE.Vector3(0, 0.68, -0.1),
+    ];
+  } else if (breed.tailStyle === "plush" || breed.tailStyle === "thick-ringed") {
+    radius = 0.072;
+    curvePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.18, -0.18),
+      new THREE.Vector3(0, 0.44, -0.24),
+      new THREE.Vector3(0, 0.6, -0.12),
+    ];
+  } else {
+    curvePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.18, -0.18),
+      new THREE.Vector3(0, 0.46, -0.23),
+      new THREE.Vector3(0, 0.64, -0.09),
+    ];
+  }
+
+  const tailCurve = new THREE.CatmullRomCurve3(curvePoints);
+  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 18, radius, 10, false), tailBaseMat);
+  tailMesh.castShadow = true;
+  tailPivot.add(tailMesh);
+
+  // Extra fluffy plume puffs for Maine Coon, Ragdoll & Persian!
+  if (breed.tailStyle === "plume" || breed.tailStyle === "bottle-brush") {
+    for (const t of [0.35, 0.6, 0.85, 0.98]) {
+      const pt = tailCurve.getPoint(t);
+      const fluff = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * (1.18 + t * 0.22), 10, 8),
+        t > 0.9 && patternId === "mitted" ? whiteMat : tailBaseMat
+      );
+      fluff.position.copy(pt);
+      fluff.castShadow = true;
+      tailPivot.add(fluff);
+    }
+  } else if (patternId === "mitted" || patternId === "tuxedo") {
+    // Cute snowy tail tip!
+    const tipPt = tailCurve.getPoint(0.98);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.12, 8, 8), whiteMat);
+    tip.position.copy(tipPt);
+    tailPivot.add(tip);
+  }
+
+  // Crisp tail rings for Bengal / Tabby!
+  if ((breed.tailStyle === "thick-ringed" || patternId === "tabby-stripes" || patternId === "spotted") && stripeMat) {
+    for (const t of [0.25, 0.48, 0.72, 0.9]) {
+      const pt = tailCurve.getPoint(t);
+      const tan = tailCurve.getTangent(t);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.98, radius * 0.26, 6, 12), stripeMat);
+      ring.position.copy(pt);
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan.normalize());
+      tailPivot.add(ring);
+    }
+  }
+
+  return tailPivot;
 }
 
 export function createBookCat(catRecord) {
   const traits = catRecord.traits || {};
-  const coat = COAT_STYLES.find((c) => c.id === traits.coatId) || COAT_STYLES[0];
+  const { breed, pattern, coat } = resolveCatAppearance(traits, catRecord.id || catRecord.name);
+  const patternId = pattern.id;
   const eyeStyle = EYE_COLORS.find((e) => e.id === traits.eyeId) || EYE_COLORS[0];
 
-  const primaryMat = new THREE.MeshStandardMaterial({ color: coat.primary, roughness: 0.86 });
-  const secondaryMat = new THREE.MeshStandardMaterial({ color: coat.secondary, roughness: 0.86 });
-  const stripeMat = coat.stripes ? new THREE.MeshStandardMaterial({ color: coat.stripes, roughness: 0.88 }) : null;
-  const patchMat = coat.patch ? new THREE.MeshStandardMaterial({ color: coat.patch, roughness: 0.88 }) : null;
-  const noseMat = new THREE.MeshStandardMaterial({ color: coat.nose || "#eb969e", roughness: 0.65 });
-  const innerEarMat = new THREE.MeshStandardMaterial({ color: "#f0b2bc", roughness: 0.78 });
+  const isSphynx = breed.id === "sphynx";
+  const furRoughness = isSphynx ? 0.58 : 0.86;
+
+  const patternTex = createCatPatternTexture(patternId, coat);
+  const patternedMat = new THREE.MeshStandardMaterial({
+    map: patternTex,
+    roughness: furRoughness,
+  });
+  const primaryMat = new THREE.MeshStandardMaterial({ color: coat.primary, roughness: furRoughness });
+  const secondaryMat = new THREE.MeshStandardMaterial({ color: coat.secondary, roughness: furRoughness });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: coat.stripes || coat.secondary, roughness: furRoughness + 0.02 });
+  const patchMat = new THREE.MeshStandardMaterial({ color: coat.patch || coat.stripes || coat.secondary, roughness: furRoughness + 0.02 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: "#fcfaf5", roughness: furRoughness });
+  const noseMat = new THREE.MeshStandardMaterial({ color: coat.nose || "#eb969e", roughness: 0.62 });
+  const innerEarMat = new THREE.MeshStandardMaterial({ color: isSphynx ? "#f2a7b4" : "#f0b2bc", roughness: 0.76 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: "#191518", roughness: 0.2 });
   const catchlightMat = new THREE.MeshBasicMaterial({ color: "#ffffff" });
 
   const eyeMatL = new THREE.MeshStandardMaterial({
     color: eyeStyle.color,
     emissive: eyeStyle.color,
-    emissiveIntensity: 0.14,
-    roughness: 0.25,
+    emissiveIntensity: 0.16,
+    roughness: 0.24,
   });
   const eyeMatR = traits.oddEye
-    ? new THREE.MeshStandardMaterial({ color: "#5cb8ff", emissive: "#3b88cc", emissiveIntensity: 0.14, roughness: 0.25 })
+    ? new THREE.MeshStandardMaterial({ color: "#5cb8ff", emissive: "#3b88cc", emissiveIntensity: 0.16, roughness: 0.24 })
     : eyeMatL;
 
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 
-  const chonk = traits.chonk || 1.0;
+  const chonk = (traits.chonk || 1.0) * (breed.chonkMult || 1.0);
+  const bodyLen = 0.42 * (breed.bodyLength || 1.0);
+  const legLen = 0.22 * (breed.legLength || 1.0);
+  const torsoY = 0.2 + legLen; // Keeps every breed's paws snugly on the meadow grass!
+  const torsoRadius = 0.235 * chonk;
 
-  // Rounded feline torso (horizontal meadow cat stance!)
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24 * chonk, 0.42, 10, 14), primaryMat);
+  // Rounded feline torso with rich procedural fur pattern texture!
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(torsoRadius, bodyLen, 12, 16), patternedMat);
   torso.rotation.x = Math.PI / 2;
-  torso.position.set(0, 0.42, 0);
+  torso.position.set(0, torsoY, 0);
   torso.castShadow = true;
   torso.receiveShadow = true;
   bodyGroup.add(torso);
 
-  // Soft chest bib / belly
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.21 * chonk, 14, 12), secondaryMat);
-  chest.position.set(0, 0.42, 0.22);
+  // Chest bib / belly color based on pattern
+  const chestMat =
+    patternId === "tuxedo" || patternId === "mitted" || patternId === "bicolor" || patternId === "calico"
+      ? whiteMat
+      : patternId === "colorpoint"
+        ? primaryMat
+        : secondaryMat;
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.2 * chonk, 14, 12), chestMat);
+  chest.position.set(0, torsoY, bodyLen * 0.52);
   bodyGroup.add(chest);
 
-  // Coat-specific pattern details
-  if (stripeMat) {
-    for (let i = -1; i <= 1; i++) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.235 * chonk, 0.032, 6, 16, Math.PI * 1.1), stripeMat);
-      band.position.set(0, 0.44, i * 0.14);
-      band.rotation.z = -Math.PI * 0.05;
-      bodyGroup.add(band);
+  // Fluffy lion-like mane / neck ruff for Maine Coon, Persian, Ragdoll & American Bobtail!
+  if (breed.fluffRuff) {
+    const ruffMat = patternId === "tuxedo" || patternId === "mitted" ? whiteMat : secondaryMat;
+    const ruffCount = breed.id === "maine-coon" || breed.id === "persian" ? 9 : 6;
+    const ruffRadius = 0.2 * chonk;
+    for (let i = 0; i < ruffCount; i++) {
+      const a = (i / ruffCount) * Math.PI * 2;
+      const puff = new THREE.Mesh(
+        new THREE.SphereGeometry(breed.id === "persian" ? 0.115 : 0.095, 10, 8),
+        i % 3 === 0 ? primaryMat : ruffMat
+      );
+      puff.position.set(
+        Math.sin(a) * ruffRadius,
+        torsoY + 0.12 + Math.cos(a) * 0.06,
+        bodyLen * 0.55 + Math.cos(a) * 0.07
+      );
+      puff.castShadow = true;
+      bodyGroup.add(puff);
+    }
+    if (breed.id === "persian") {
+      // Extra plush cloud haunches for Persian!
+      for (const sx of [-0.15, 0.15]) {
+        const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.18 * chonk, 10, 8), patternedMat);
+        haunch.position.set(sx, torsoY + 0.02, -bodyLen * 0.34);
+        bodyGroup.add(haunch);
+      }
     }
   }
-  if (patchMat) {
-    const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.18 * chonk, 10, 10), secondaryMat);
-    p1.position.set(0.13, 0.5, -0.08);
-    const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.17 * chonk, 10, 10), patchMat);
-    p2.position.set(-0.12, 0.48, 0.06);
-    bodyGroup.add(p1, p2);
+
+  // Cute chest locket star for Velvet Star-Locket pattern
+  if (patternId === "solid-shimmer") {
+    const locket = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), whiteMat);
+    locket.scale.set(1.1, 1.2, 0.4);
+    locket.position.set(0, torsoY - 0.01, bodyLen * 0.52 + 0.19 * chonk);
+    bodyGroup.add(locket);
   }
 
-  // Four animated legs + cute paws
-  const legGeo = new THREE.CapsuleGeometry(0.065, 0.22, 6, 8);
-  const pawGeo = new THREE.SphereGeometry(0.078, 10, 8);
+  // Four animated legs + cute paws (short & stubby for Munchkin, long & sleek for Siamese/Bengal!)
+  const legRadius = isSphynx || breed.id === "siamese" ? 0.052 : breed.id === "persian" || breed.id === "british-shorthair" ? 0.074 : 0.064;
+  const legGeo = new THREE.CapsuleGeometry(legRadius, legLen, 6, 8);
+  const pawGeo = new THREE.SphereGeometry(legRadius * 1.22, 10, 8);
+  const legZ = bodyLen * 0.52;
+  const legX = 0.135 * Math.max(0.9, chonk * 0.96);
   const legPositions = [
-    [-0.14, 0.22, 0.22],
-    [0.14, 0.22, 0.22],
-    [-0.14, 0.22, -0.22],
-    [0.14, 0.22, -0.22],
+    [-legX, torsoY - 0.08, legZ],
+    [legX, torsoY - 0.08, legZ],
+    [-legX, torsoY - 0.08, -legZ],
+    [legX, torsoY - 0.08, -legZ],
   ];
   const legs = [];
-  const pawMat = coat.id === "tuxedo" || coat.points ? secondaryMat : primaryMat;
+  const legUpperMat =
+    patternId === "calico" || patternId === "bicolor"
+      ? whiteMat
+      : patternId === "spotted" || patternId === "tabby-stripes" || patternId === "tortie"
+        ? patternedMat
+        : primaryMat;
+  const pawMat =
+    patternId === "tuxedo" || patternId === "mitted" || patternId === "calico" || patternId === "bicolor"
+      ? whiteMat
+      : patternId === "colorpoint"
+        ? secondaryMat
+        : primaryMat;
 
   for (const [lx, ly, lz] of legPositions) {
     const pivot = new THREE.Group();
-    pivot.position.set(lx, ly + 0.12, lz);
-    const legMesh = new THREE.Mesh(legGeo, primaryMat);
-    legMesh.position.y = -0.14;
+    pivot.position.set(lx, ly, lz);
+    const legMesh = new THREE.Mesh(legGeo, legUpperMat);
+    legMesh.position.y = -(legLen * 0.55);
     legMesh.castShadow = true;
     const paw = new THREE.Mesh(pawGeo, pawMat);
-    paw.scale.set(1, 0.7, 1.2);
-    paw.position.set(0, -0.27, 0.025);
+    paw.scale.set(1, 0.68, 1.24);
+    paw.position.set(0, -(legLen + 0.045), 0.025);
     pivot.add(legMesh, paw);
     bodyGroup.add(pivot);
     legs.push(pivot);
   }
 
-  // Expressive Head
+  // Expressive Breed-Sculpted Head
   const head = new THREE.Group();
-  head.position.set(0, 0.72, 0.32);
+  const neckY = torsoY + 0.15;
+  const headY = torsoY + 0.3;
+  const headZ = bodyLen * 0.76;
+  head.position.set(0, headY, headZ);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), primaryMat);
-  skull.scale.set(1.08, 0.94, 0.96);
+  const [hsx, hsy, hsz] = breed.headScale || [1.08, 0.94, 0.96];
+  const headMat =
+    patternId === "calico" || patternId === "bicolor"
+      ? whiteMat
+      : patternId === "tortie" || patternId === "tabby-stripes" || patternId === "spotted" || patternId === "marbled"
+        ? patternedMat
+        : primaryMat;
+
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 14), headMat);
+  skull.scale.set(hsx, hsy, hsz);
   skull.castShadow = true;
   head.add(skull);
 
-  // Siamese mask or tuxedo cheek muzzle
-  if (coat.points) {
-    const mask = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), secondaryMat);
-    mask.position.set(0, -0.02, 0.15);
-    head.add(mask);
+  // Plush round cheek fur puffs for Persian, Ragdoll, Maine Coon & British Shorthair
+  if (breed.fluffRuff || breed.id === "british-shorthair" || breed.id === "scottish-fold") {
+    const cheekFluffMat = patternId === "tuxedo" || patternId === "mitted" || patternId === "calico" ? whiteMat : headMat;
+    for (const side of [-1, 1]) {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), cheekFluffMat);
+      tuft.scale.set(1.15, 0.85, 0.85);
+      tuft.position.set(side * 0.185, -0.06, 0.08);
+      head.add(tuft);
+    }
   }
 
-  // Ears
-  const earMat = coat.points ? secondaryMat : primaryMat;
-  const outerEarGeo = new THREE.ConeGeometry(0.11, 0.22, 4);
-  const innerEarGeo = new THREE.ConeGeometry(0.065, 0.14, 4);
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Group();
-    ear.position.set(side * 0.16, 0.22, -0.01);
-    ear.rotation.z = -side * 0.26;
-    ear.rotation.y = side * 0.2;
+  // Pattern-specific face markings!
+  if (patternId === "colorpoint") {
+    const mask = new THREE.Mesh(new THREE.SphereGeometry(0.175, 12, 10), secondaryMat);
+    mask.scale.set(1.12, 0.9, 0.85);
+    mask.position.set(0, -0.02, 0.15 * hsz);
+    head.add(mask);
+  } else if (patternId === "calico") {
+    const patchL = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), new THREE.MeshStandardMaterial({ color: "#e6853c", roughness: furRoughness }));
+    patchL.position.set(-0.12, 0.11, 0.06);
+    const patchR = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 8), new THREE.MeshStandardMaterial({ color: "#353038", roughness: furRoughness }));
+    patchR.position.set(0.13, 0.09, 0.05);
+    head.add(patchL, patchR);
+  } else if (patternId === "bicolor") {
+    const spotMat = coat.primary === "#faf8f4" ? patchMat : primaryMat;
+    const eyePatch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), spotMat);
+    eyePatch.position.set(0.11, 0.08, 0.11);
+    head.add(eyePatch);
+  } else if (patternId === "mitted") {
+    // Cute snowshoe white forehead diamond blaze!
+    const blaze = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), whiteMat);
+    blaze.scale.set(0.7, 1.3, 0.35);
+    blaze.position.set(0, 0.075, 0.235 * hsz);
+    head.add(blaze);
+  } else if (patternId === "tabby-stripes" || patternId === "marbled" || patternId === "spotted") {
+    // Classic forehead tabby "M" stripes!
+    for (const sx of [-0.045, 0, 0.045]) {
+      const mBar = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.055, 4, 5), stripeMat);
+      mBar.position.set(sx, 0.125, 0.215 * hsz);
+      mBar.rotation.z = sx * -3.5;
+      mBar.rotation.x = -0.35;
+      head.add(mBar);
+    }
+  }
 
-    const outer = new THREE.Mesh(outerEarGeo, earMat);
-    outer.castShadow = true;
-    const inner = new THREE.Mesh(innerEarGeo, innerEarMat);
-    inner.position.set(0, -0.015, 0.036);
-    ear.add(outer, inner);
+  // Breed-specific 3D Ears!
+  for (const side of [-1, 1]) {
+    let earMat = primaryMat;
+    if (patternId === "colorpoint") earMat = secondaryMat;
+    else if (patternId === "calico") earMat = side === -1 ? new THREE.MeshStandardMaterial({ color: "#e6853c", roughness: furRoughness }) : new THREE.MeshStandardMaterial({ color: "#353038", roughness: furRoughness });
+    else if (patternId === "bicolor") earMat = side === 1 ? (coat.primary === "#faf8f4" ? patchMat : primaryMat) : whiteMat;
+
+    const ear = buildBreedEar(side, breed, earMat, innerEarMat, stripeMat);
     head.add(ear);
   }
 
-  // Eyes with catchlights
+  // Expressive eyes with catchlights (big round owl eyes for Scottish Fold / Sphynx / Persian!)
+  const eyeScale = breed.id === "scottish-fold" || breed.id === "sphynx" || breed.id === "persian" ? 1.18 : 1.0;
+  const faceZ = (breed.snubFace ? 0.215 : 0.232) * hsz;
   const eyes = [];
   for (const side of [-1, 1]) {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(side * 0.1, 0.025, 0.225);
+    eyeGroup.position.set(side * 0.1 * hsx * 0.94, 0.025, faceZ);
 
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), side === -1 ? eyeMatL : eyeMatR);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.052 * eyeScale, 10, 10), side === -1 ? eyeMatL : eyeMatR);
     iris.scale.set(1, 1, 0.58);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), pupilMat);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.03 * eyeScale, 8, 8), pupilMat);
     pupil.scale.set(0.68, 1.0, 0.5);
-    pupil.position.z = 0.024;
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), catchlightMat);
-    shine.position.set(0.016, 0.018, 0.034);
+    pupil.position.z = 0.024 * eyeScale;
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.014 * eyeScale, 6, 6), catchlightMat);
+    shine.position.set(0.016, 0.018, 0.034 * eyeScale);
 
     eyeGroup.add(iris, pupil, shine);
     head.add(eyeGroup);
     eyes.push(eyeGroup);
   }
 
-  // Nose & muzzle puffs
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), noseMat);
-  nose.scale.set(1.25, 0.8, 0.9);
-  nose.position.set(0, -0.04, 0.255);
+  // Nose & muzzle puffs (snub cute button nose for Persian!)
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(breed.snubFace ? 0.032 : 0.035, 8, 8), noseMat);
+  nose.scale.set(1.25, 0.8, 0.85);
+  nose.position.set(0, breed.snubFace ? -0.022 : -0.04, faceZ + (breed.snubFace ? 0.015 : 0.03));
   head.add(nose);
 
-  const muzzleMat = coat.id === "tuxedo" ? secondaryMat : primaryMat;
+  const muzzleMat =
+    patternId === "tuxedo" || patternId === "mitted" || patternId === "calico" || patternId === "bicolor"
+      ? whiteMat
+      : patternId === "colorpoint"
+        ? secondaryMat
+        : primaryMat;
   for (const side of [-1, 1]) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), muzzleMat);
-    puff.position.set(side * 0.055, -0.075, 0.225);
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(breed.snubFace ? 0.072 : 0.06, 8, 8), muzzleMat);
+    puff.position.set(side * 0.058, breed.snubFace ? -0.06 : -0.075, faceZ + (breed.snubFace ? -0.005 : 0.0));
     head.add(puff);
   }
 
-  buildWhiskers(head, -0.06, 0.23, 0.12);
+  if (!isSphynx) {
+    buildWhiskers(head, -0.06, faceZ + 0.005, 0.12 * hsx);
+  }
   bodyGroup.add(head);
 
   // Dynamic equipment slots so Isla can gift & swap hats and collars from the Cat Store!
@@ -1152,49 +1638,37 @@ export function createBookCat(catRecord) {
   const collarSlot = new THREE.Group();
   bodyGroup.add(collarSlot);
 
-  // Expressive upright curved tail
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, 0.48, -0.32);
-  const tailCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, 0.18, -0.18),
-    new THREE.Vector3(0, 0.45, -0.24),
-    new THREE.Vector3(0, 0.62, -0.1),
-  ]);
-  const tailMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(tailCurve, 16, 0.058, 8, false),
-    coat.points ? secondaryMat : primaryMat
-  );
-  tailMesh.castShadow = true;
-  tailPivot.add(tailMesh);
+  // Expressive Breed-Specific 3D Tail!
+  const tailPivot = buildBreedTail(breed, patternId, primaryMat, patternedMat, secondaryMat, stripeMat, whiteMat);
+  tailPivot.position.set(0, torsoY + 0.06, -(bodyLen * 0.76));
   bodyGroup.add(tailPivot);
 
   // Soft ground shadow disc
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 16),
+    new THREE.CircleGeometry(0.42 * (breed.scaleMult || 1.0), 16),
     new THREE.MeshBasicMaterial({ color: "#1c3b17", transparent: true, opacity: 0.22, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.015;
   root.add(shadow);
 
+  const totalScale = (traits.scale || 1.0) * (breed.scaleMult || 1.0);
+  bodyGroup.scale.setScalar(totalScale);
+
   // Floating nameplate above cat (shows name + book title softly)
   const nameTag = createNameTagSprite(catRecord.name, catRecord.bookTitle);
-  nameTag.position.set(0, 1.38, 0.12);
+  nameTag.position.set(0, Math.max(1.22, (headY + 0.66) * totalScale), 0.12);
   nameTag.userData = { catId: catRecord.id };
   root.add(nameTag);
 
   // Generous clickable hit sphere
   const hitBox = new THREE.Mesh(
-    new THREE.SphereGeometry(1.05, 12, 10),
+    new THREE.SphereGeometry(1.05 * Math.max(0.95, totalScale), 12, 10),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  hitBox.position.set(0, 0.62, 0.05);
+  hitBox.position.set(0, 0.62 * totalScale, 0.05);
   hitBox.userData = { catId: catRecord.id };
   root.add(hitBox);
-
-  const scale = traits.scale || 1.0;
-  bodyGroup.scale.setScalar(scale);
 
   // Home position & autonomous cozy meadow wander state
   const homePos = catRecord.position || { x: 5, z: 5 };
@@ -1208,6 +1682,9 @@ export function createBookCat(catRecord) {
     head,
     hatSlot,
     collarSlot,
+    neckY,
+    baseScale: totalScale,
+    nameTagY: Math.max(1.22, (headY + 0.66) * totalScale),
     legs,
     tailPivot,
     eyes,
@@ -1238,7 +1715,7 @@ export function updateNameTag(catMesh, name, bookTitle) {
     u.nameTag.material.dispose();
   }
   const tag = createNameTagSprite(name, bookTitle);
-  tag.position.set(0, 1.38, 0.12);
+  tag.position.set(0, u.nameTagY || 1.38, 0.12);
   tag.userData = { catId: u.catId };
   catMesh.add(tag);
   u.nameTag = tag;
@@ -1252,7 +1729,7 @@ export function animateBookCat(catMesh, elapsed, delta, islaPos, getGroundHeight
     u.spawnScale = Math.min(1, u.spawnScale + delta * 2.1);
     const ease = 1 - Math.pow(1 - u.spawnScale, 3);
     const overshoot = ease + Math.sin(ease * Math.PI) * 0.16;
-    const baseScale = u.record?.traits?.scale || 1;
+    const baseScale = u.baseScale || u.record?.traits?.scale || 1;
     u.bodyGroup.scale.setScalar(baseScale * overshoot);
   }
 

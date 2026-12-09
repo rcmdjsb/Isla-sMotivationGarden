@@ -197,19 +197,207 @@ export const WHIMSICAL_CAT_NAMES = [
   "Fern", "Bumble", "Kestrel", "Clementine", "Muffin", "Dewdrop",
 ];
 
+export const CAT_BREEDS = [
+  {
+    id: "maine-coon",
+    label: "Maine Coon",
+    emoji: "🦁",
+    tagline: "Big majestic fluff with lynx ear tufts & lion mane",
+    scaleMult: 1.18,
+    bodyLength: 1.14,
+    chonkMult: 1.06,
+    legLength: 1.1,
+    headScale: [1.06, 0.96, 1.05],
+    earStyle: "tufted",
+    earSize: 1.22,
+    tailStyle: "plume",
+    fluffRuff: true,
+    snubFace: false,
+    preferredPatterns: ["tabby-stripes", "marbled", "mitted", "calico"],
+  },
+  {
+    id: "scottish-fold",
+    label: "Scottish Fold",
+    emoji: "🦉",
+    tagline: "Round owl-like face with adorable folded-down ears",
+    scaleMult: 0.98,
+    bodyLength: 0.94,
+    chonkMult: 1.1,
+    legLength: 0.92,
+    headScale: [1.16, 1.04, 1.02],
+    earStyle: "folded",
+    earSize: 0.95,
+    tailStyle: "plush",
+    fluffRuff: false,
+    snubFace: false,
+    preferredPatterns: ["solid-shimmer", "tabby-stripes", "bicolor", "mitted"],
+  },
+  {
+    id: "siamese",
+    label: "Siamese",
+    emoji: "👑",
+    tagline: "Sleek elegant build with tall flared ears & whip tail",
+    scaleMult: 1.0,
+    bodyLength: 1.12,
+    chonkMult: 0.82,
+    legLength: 1.16,
+    headScale: [0.94, 0.95, 1.12],
+    earStyle: "tall",
+    earSize: 1.32,
+    tailStyle: "slender",
+    fluffRuff: false,
+    snubFace: false,
+    preferredPatterns: ["colorpoint", "mitted", "solid-shimmer"],
+  },
+  {
+    id: "persian",
+    label: "Persian",
+    emoji: "☁️",
+    tagline: "Cloud-like plush fluffball with tiny ears & button nose",
+    scaleMult: 1.04,
+    bodyLength: 0.9,
+    chonkMult: 1.24,
+    legLength: 0.84,
+    headScale: [1.18, 1.04, 0.9],
+    earStyle: "tiny",
+    earSize: 0.72,
+    tailStyle: "bottle-brush",
+    fluffRuff: true,
+    snubFace: true,
+    preferredPatterns: ["solid-shimmer", "calico", "bicolor", "tortie"],
+  },
+  {
+    id: "munchkin",
+    label: "Munchkin",
+    emoji: "🐾",
+    tagline: "Playful tiny short legs with a long cozy body",
+    scaleMult: 0.92,
+    bodyLength: 1.16,
+    chonkMult: 1.04,
+    legLength: 0.54,
+    headScale: [1.06, 0.98, 0.98],
+    earStyle: "classic",
+    earSize: 1.04,
+    tailStyle: "upright",
+    fluffRuff: false,
+    snubFace: false,
+    preferredPatterns: ["tuxedo", "tabby-stripes", "calico", "mitted", "bicolor"],
+  },
+  {
+    id: "bengal",
+    label: "Bengal",
+    emoji: "🐆",
+    tagline: "Athletic mini-leopard with sleek wild spots & rings",
+    scaleMult: 1.06,
+    bodyLength: 1.14,
+    chonkMult: 0.9,
+    legLength: 1.16,
+    headScale: [1.0, 0.92, 1.08],
+    earStyle: "rounded",
+    earSize: 0.98,
+    tailStyle: "thick-ringed",
+    fluffRuff: false,
+    snubFace: false,
+    preferredPatterns: ["spotted", "marbled", "tabby-stripes"],
+  },
+  {
+    id: "ragdoll",
+    label: "Ragdoll",
+    emoji: "🎀",
+    tagline: "Gentle silky giant with fluffy cloud chest & sweeping tail",
+    scaleMult: 1.13,
+    bodyLength: 1.08,
+    chonkMult: 1.12,
+    legLength: 1.02,
+    headScale: [1.1, 1.0, 1.0],
+    earStyle: "classic",
+    earSize: 1.02,
+    tailStyle: "plume",
+    fluffRuff: true,
+    snubFace: false,
+    preferredPatterns: ["colorpoint", "mitted", "bicolor"],
+  },
+  {
+    id: "sphynx",
+    label: "Sphynx",
+    emoji: "🦇",
+    tagline: "Velvety sleek build with huge bat ears & bright eyes",
+    scaleMult: 0.96,
+    bodyLength: 1.06,
+    chonkMult: 0.8,
+    legLength: 1.12,
+    headScale: [0.95, 0.96, 1.06],
+    earStyle: "bat",
+    earSize: 1.52,
+    tailStyle: "curled-tip",
+    fluffRuff: false,
+    snubFace: false,
+    preferredPatterns: ["solid-shimmer", "colorpoint", "bicolor", "spotted"],
+  },
+  {
+    id: "bobtail",
+    label: "American Bobtail",
+    emoji: "🐇",
+    tagline: "Adventurous woodland explorer with a fluffy pom-pom tail",
+    scaleMult: 1.05,
+    bodyLength: 1.0,
+    chonkMult: 1.08,
+    legLength: 1.04,
+    headScale: [1.08, 0.98, 1.02],
+    earStyle: "tufted",
+    earSize: 1.08,
+    tailStyle: "bobtail",
+    fluffRuff: true,
+    snubFace: false,
+    preferredPatterns: ["tabby-stripes", "spotted", "calico", "tortie", "marbled"],
+  },
+  {
+    id: "british-shorthair",
+    label: "British Shorthair",
+    emoji: "🧸",
+    tagline: "Plush teddy-bear cat with chubby cheeks & cozy grin",
+    scaleMult: 1.04,
+    bodyLength: 0.95,
+    chonkMult: 1.18,
+    legLength: 0.92,
+    headScale: [1.18, 1.04, 1.0],
+    earStyle: "rounded",
+    earSize: 0.86,
+    tailStyle: "plush",
+    fluffRuff: false,
+    snubFace: false,
+    preferredPatterns: ["solid-shimmer", "tuxedo", "tabby-stripes", "bicolor", "mitted"],
+  },
+];
+
+export const COAT_PATTERNS = [
+  { id: "tabby-stripes", label: "Tiger Tabby Stripes" },
+  { id: "spotted", label: "Leopard Rosettes" },
+  { id: "calico", label: "Sunny Calico Patches" },
+  { id: "tuxedo", label: "Classic Tuxedo & Socks" },
+  { id: "colorpoint", label: "Toasted Colorpoint" },
+  { id: "bicolor", label: "Cow-Spot Bicolor" },
+  { id: "tortie", label: "Tortoiseshell Swirl" },
+  { id: "marbled", label: "Cinnamon-Roll Marbled" },
+  { id: "mitted", label: "Snowshoe Mitted" },
+  { id: "solid-shimmer", label: "Velvet Star-Locket" },
+];
+
 export const COAT_STYLES = [
-  { id: "ginger-tabby", label: "Ginger Marmalade Tabby", primary: "#e58a43", secondary: "#f8d4a8", stripes: "#b85c21", nose: "#e6858a" },
-  { id: "tuxedo", label: "Classic Tuxedo", primary: "#2c303a", secondary: "#f8f6f2", stripes: null, nose: "#e89ca3" },
-  { id: "calico", label: "Sunny Calico", primary: "#f8f4ec", secondary: "#e48842", patch: "#3c373c", nose: "#f09aa0" },
-  { id: "siamese", label: "Cream Siamese", primary: "#f2e5d0", secondary: "#5d473a", stripes: null, points: true, nose: "#5d473a" },
-  { id: "silver-tabby", label: "Moonlit Silver Tabby", primary: "#b9c2cc", secondary: "#eef2f6", stripes: "#6c7785", nose: "#d88d94" },
-  { id: "cloud-white", label: "Cloud-Soft White", primary: "#faf8f4", secondary: "#f4dfe4", stripes: null, nose: "#f2a4ae" },
-  { id: "midnight", label: "Starry Midnight", primary: "#292d3e", secondary: "#464d68", stripes: null, nose: "#555066" },
-  { id: "lavender", label: "Dreamy Lilac", primary: "#bfb3cc", secondary: "#ede6f5", stripes: "#8f81a1", nose: "#d89aa8" },
-  { id: "cinnamon", label: "Warm Cinnamon", primary: "#a66440", secondary: "#e8cbb0", stripes: "#784226", nose: "#c97b74" },
-  { id: "cream", label: "Honey Buttercream", primary: "#f2d69b", secondary: "#fff6df", stripes: "#d9b066", nose: "#eb9c98" },
-  { id: "tortie", label: "Autumn Tortoiseshell", primary: "#433838", secondary: "#df8b42", patch: "#c79e54", nose: "#7a534c" },
-  { id: "peach", label: "Blossom Peach", primary: "#f3b391", secondary: "#fff0e5", stripes: "#d98965", nose: "#ee8f99" },
+  { id: "ginger-tabby", label: "Ginger Marmalade", primary: "#e58a43", secondary: "#f9dfc0", stripes: "#a84b18", patch: "#c75d24", nose: "#e6858a" },
+  { id: "tuxedo", label: "Midnight Ink", primary: "#292d38", secondary: "#faf8f4", stripes: "#151821", patch: "#495066", nose: "#e89ca3" },
+  { id: "calico", label: "Sunny Calico", primary: "#f9f5ee", secondary: "#e6843c", stripes: "#b55a24", patch: "#363137", nose: "#f09aa0" },
+  { id: "siamese", label: "Toasted Cream", primary: "#f4e7d2", secondary: "#5a4133", stripes: "#6e4e3d", patch: "#4a3328", points: true, nose: "#5d473a" },
+  { id: "silver-tabby", label: "Moonlit Silver", primary: "#b8c3cf", secondary: "#f0f4f8", stripes: "#596575", patch: "#738091", nose: "#d88d94" },
+  { id: "cloud-white", label: "Cloud-Soft White", primary: "#faf8f4", secondary: "#f5dde3", stripes: "#d6ccd2", patch: "#c7b9b0", nose: "#f2a4ae" },
+  { id: "midnight", label: "Starry Blue-Slate", primary: "#4c5a73", secondary: "#d5e0f0", stripes: "#2a3345", patch: "#313c4f", nose: "#68627a" },
+  { id: "lavender", label: "Dreamy Lilac", primary: "#bfb3cf", secondary: "#f2ebfa", stripes: "#7e6e94", patch: "#9886b0", nose: "#d89aa8" },
+  { id: "cinnamon", label: "Warm Cinnamon", primary: "#ab6640", secondary: "#eed4bb", stripes: "#69381e", patch: "#874a2a", nose: "#c97b74" },
+  { id: "cream", label: "Honey Buttercream", primary: "#f3d595", secondary: "#fff8e6", stripes: "#c99642", patch: "#dbab56", nose: "#eb9c98" },
+  { id: "tortie", label: "Autumn Espresso", primary: "#423432", secondary: "#e48c3e", stripes: "#261d1c", patch: "#d1a34b", nose: "#7a534c" },
+  { id: "peach", label: "Blossom Peach", primary: "#f2b08d", secondary: "#fff1e6", stripes: "#cf7851", patch: "#e0906c", nose: "#ee8f99" },
+  { id: "golden-bengal", label: "Golden Leopard", primary: "#dfa352", secondary: "#fff0cc", stripes: "#6e3f16", patch: "#9e5c22", nose: "#cc7a68" },
+  { id: "snow-lynx", label: "Frosted Snow-Lynx", primary: "#e4ebf0", secondary: "#7b8999", stripes: "#606e7d", patch: "#9aa8b8", points: true, nose: "#b58b92" },
 ];
 
 export const EYE_COLORS = [
@@ -261,18 +449,86 @@ export function suggestCatName(bookTitle = "", existingNames = []) {
   return list[seed % list.length];
 }
 
-export function generateCatTraits(seedValue) {
-  const s = typeof seedValue === "number" ? seedValue : hashString(String(seedValue));
-  const coat = COAT_STYLES[s % COAT_STYLES.length];
-  const eye = EYE_COLORS[(s >>> 4) % EYE_COLORS.length];
-  const accessory = ACCESSORIES[(s >>> 8) % ACCESSORIES.length];
-  const personality = PERSONALITIES[(s >>> 12) % PERSONALITIES.length];
-  const scale = 0.88 + ((s >>> 16) % 24) / 100; // 0.88 to 1.11
-  const chonk = 0.94 + ((s >>> 20) % 16) / 100; // 0.94 to 1.09
+/**
+ * Resolves breed, pattern, and coat objects for both newly created cats
+ * and legacy saved cats that pre-date breeds/patterns.
+ */
+export function resolveCatAppearance(traits = {}, fallbackSeed = "cat") {
+  const seed = hashString(String(fallbackSeed || traits.coatId || "cat"));
+  const coat = COAT_STYLES.find((c) => c.id === traits.coatId) || COAT_STYLES[seed % COAT_STYLES.length];
+  const breed =
+    CAT_BREEDS.find((b) => b.id === traits.breedId) ||
+    CAT_BREEDS[seed % CAT_BREEDS.length];
+
+  let pattern = COAT_PATTERNS.find((p) => p.id === traits.patternId);
+  if (!pattern) {
+    if (coat.id === "calico") pattern = COAT_PATTERNS.find((p) => p.id === "calico");
+    else if (coat.id === "tuxedo") pattern = COAT_PATTERNS.find((p) => p.id === "tuxedo");
+    else if (coat.id === "siamese" || coat.points) pattern = COAT_PATTERNS.find((p) => p.id === "colorpoint");
+    else if (coat.id === "tortie") pattern = COAT_PATTERNS.find((p) => p.id === "tortie");
+    else if (coat.id === "golden-bengal") pattern = COAT_PATTERNS.find((p) => p.id === "spotted");
+    else pattern = COAT_PATTERNS[(seed >>> 3) % COAT_PATTERNS.length];
+  }
+  return { breed, pattern: pattern || COAT_PATTERNS[0], coat };
+}
+
+export function generateCatTraits(seedValue, recentBreedIds = []) {
+  const s = typeof seedValue === "number" ? (seedValue >>> 0) : hashString(String(seedValue));
+
+  // Avoid repeating the most recently added breed(s) so Isla gets exciting variety!
+  const recentSet = new Set(recentBreedIds.slice(-3));
+  const freshBreeds = CAT_BREEDS.filter((b) => !recentSet.has(b.id));
+  const breedPool = freshBreeds.length > 0 ? freshBreeds : CAT_BREEDS;
+  const breed = breedPool[s % breedPool.length];
+
+  // 70% chance to pick one of this breed's signature coat patterns, 30% wild storybook surprise!
+  const patternRoll = (s >>> 5) % 10;
+  let patternId;
+  if (patternRoll < 7 && breed.preferredPatterns?.length) {
+    patternId = breed.preferredPatterns[(s >>> 8) % breed.preferredPatterns.length];
+  } else {
+    patternId = COAT_PATTERNS[(s >>> 8) % COAT_PATTERNS.length].id;
+  }
+
+  // Pick a harmonious coat color palette for the chosen pattern
+  let coat;
+  if (patternId === "colorpoint") {
+    const pointCoats = COAT_STYLES.filter((c) => ["siamese", "snow-lynx", "cream", "lavender", "cloud-white"].includes(c.id));
+    coat = pointCoats[(s >>> 11) % pointCoats.length];
+  } else if (patternId === "spotted") {
+    const spotCoats = COAT_STYLES.filter((c) => ["golden-bengal", "silver-tabby", "cinnamon", "ginger-tabby", "snow-lynx", "cream"].includes(c.id));
+    coat = spotCoats[(s >>> 11) % spotCoats.length];
+  } else if (patternId === "calico") {
+    const calCoats = COAT_STYLES.filter((c) => ["calico", "cloud-white", "cream", "peach"].includes(c.id));
+    coat = calCoats[(s >>> 11) % calCoats.length];
+  } else if (patternId === "tuxedo") {
+    const tuxCoats = COAT_STYLES.filter((c) => ["tuxedo", "midnight", "silver-tabby", "cinnamon", "tortie"].includes(c.id));
+    coat = tuxCoats[(s >>> 11) % tuxCoats.length];
+  } else if (patternId === "tortie") {
+    const tortCoats = COAT_STYLES.filter((c) => ["tortie", "cinnamon", "midnight", "ginger-tabby"].includes(c.id));
+    coat = tortCoats[(s >>> 11) % tortCoats.length];
+  } else {
+    coat = COAT_STYLES[(s >>> 11) % COAT_STYLES.length];
+  }
+
+  // Siamese & Ragdolls lean toward vivid sapphire/teal eyes, others full spectrum
+  let eye;
+  if ((breed.id === "siamese" || breed.id === "ragdoll") && ((s >>> 14) % 3 !== 0)) {
+    eye = EYE_COLORS.find((e) => e.id === "sapphire") || EYE_COLORS[2];
+  } else {
+    eye = EYE_COLORS[(s >>> 14) % EYE_COLORS.length];
+  }
+
+  const accessory = ACCESSORIES[(s >>> 17) % ACCESSORIES.length];
+  const personality = PERSONALITIES[(s >>> 20) % PERSONALITIES.length];
+  const scale = 0.92 + ((s >>> 22) % 16) / 100; // 0.92 to 1.07 (multiplied by breed.scaleMult)
+  const chonk = 0.95 + ((s >>> 25) % 12) / 100; // 0.95 to 1.06 (multiplied by breed.chonkMult)
   const accentColors = ["#d95d67", "#4f9d8c", "#7c6bc4", "#e39b3b", "#e07aa0", "#4b8ec8"];
-  const accentColor = accentColors[(s >>> 24) % accentColors.length];
-  const oddEye = ((s >>> 28) % 9) === 0;
+  const accentColor = accentColors[(s >>> 27) % accentColors.length];
+  const oddEye = ((s >>> 29) % 8) === 0;
   return {
+    breedId: breed.id,
+    patternId,
     coatId: coat.id,
     eyeId: eye.id,
     accessoryId: accessory.id,

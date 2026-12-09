@@ -33,6 +33,8 @@ import { createDogAndBallController } from "./dogVisitor.js";
 import {
   ACCESSORIES,
   AUNTIE_CAT_INTRO,
+  CAT_BREEDS,
+  COAT_PATTERNS,
   COAT_STYLES,
   EYE_COLORS,
   FOCUS_SUPERPOWER_CARDS,
@@ -41,6 +43,7 @@ import {
   generateCatTraits,
   getMilestone,
   hashString,
+  resolveCatAppearance,
   suggestCatName,
 } from "./readingData.js";
 import { POINTS_PER_BOOK, STORE_ITEMS, getStoreItem } from "./storeData.js";
@@ -911,16 +914,52 @@ const inputBookAuthor = document.getElementById("input-book-author");
 const inputCatName = document.getElementById("input-cat-name");
 const inputBookNote = document.getElementById("input-book-note");
 const previewSwatch = document.getElementById("preview-swatch");
+const previewBreedHeading = document.getElementById("preview-breed-heading");
 const previewTraitsText = document.getElementById("preview-traits-text");
+const selectCatBreed = document.getElementById("select-cat-breed");
+const selectCatPattern = document.getElementById("select-cat-pattern");
 const starPicker = document.getElementById("star-picker");
+let userCustomizedDraftLook = false;
+
+function getRecentBreedIds() {
+  return cats.slice(-3).map((c) => resolveCatAppearance(c.traits, c.id || c.name).breed.id);
+}
+
+for (const b of CAT_BREEDS) {
+  const opt = document.createElement("option");
+  opt.value = b.id;
+  opt.textContent = `${b.emoji} ${b.label}`;
+  selectCatBreed.appendChild(opt);
+}
+for (const p of COAT_PATTERNS) {
+  const opt = document.createElement("option");
+  opt.value = p.id;
+  opt.textContent = p.label;
+  selectCatPattern.appendChild(opt);
+}
 
 function renderDraftCatPreview() {
-  const coat = COAT_STYLES.find((c) => c.id === draftTraits.coatId) || COAT_STYLES[0];
+  const { breed, pattern, coat } = resolveCatAppearance(draftTraits, "draft");
   const eye = EYE_COLORS.find((e) => e.id === draftTraits.eyeId) || EYE_COLORS[0];
   const acc = ACCESSORIES.find((a) => a.id === draftTraits.accessoryId) || ACCESSORIES[0];
-  previewSwatch.style.background = `linear-gradient(135deg, ${coat.primary} 55%, ${coat.secondary} 100%)`;
+  previewSwatch.style.background = `linear-gradient(135deg, ${coat.primary} 48%, ${coat.secondary} 78%, ${coat.stripes || coat.secondary} 100%)`;
+  previewBreedHeading.textContent = `${breed.emoji} ${breed.label} • ${pattern.label}`;
   previewTraitsText.textContent = `${coat.label} with ${eye.label} eyes & ${acc.label}`;
+  selectCatBreed.value = breed.id;
+  selectCatPattern.value = pattern.id;
 }
+
+selectCatBreed.addEventListener("change", () => {
+  userCustomizedDraftLook = true;
+  draftTraits = { ...draftTraits, breedId: selectCatBreed.value };
+  renderDraftCatPreview();
+});
+
+selectCatPattern.addEventListener("change", () => {
+  userCustomizedDraftLook = true;
+  draftTraits = { ...draftTraits, patternId: selectCatPattern.value };
+  renderDraftCatPreview();
+});
 
 function setStarRating(val) {
   selectedRating = val;
@@ -942,13 +981,17 @@ document.getElementById("btn-suggest-name").addEventListener("click", () => {
 });
 
 document.getElementById("btn-reroll-look").addEventListener("click", () => {
-  draftTraits = generateCatTraits(Math.floor(Math.random() * 1e9));
+  userCustomizedDraftLook = true;
+  draftTraits = generateCatTraits(Math.floor(Math.random() * 1e9), [draftTraits.breedId]);
   renderDraftCatPreview();
 });
 
 inputBookTitle.addEventListener("input", () => {
-  if (inputBookTitle.value.trim().length >= 3) {
-    draftTraits = generateCatTraits(hashString(inputBookTitle.value.trim().toLowerCase() + cats.length));
+  if (!userCustomizedDraftLook && inputBookTitle.value.trim().length >= 3) {
+    draftTraits = generateCatTraits(
+      hashString(inputBookTitle.value.trim().toLowerCase() + cats.length),
+      getRecentBreedIds()
+    );
     renderDraftCatPreview();
   }
 });
@@ -958,13 +1001,17 @@ function openBookDialog(prefill = null) {
   walkTarget = null;
   bookForm.reset();
   setStarRating(5);
+  userCustomizedDraftLook = false;
 
   if (prefill) {
     if (prefill.bookTitle) inputBookTitle.value = prefill.bookTitle;
     if (prefill.bookAuthor) inputBookAuthor.value = prefill.bookAuthor;
-    draftTraits = generateCatTraits(hashString((prefill.bookTitle || "").toLowerCase() + cats.length));
+    draftTraits = generateCatTraits(
+      hashString((prefill.bookTitle || "").toLowerCase() + cats.length),
+      getRecentBreedIds()
+    );
   } else {
-    draftTraits = generateCatTraits(Date.now() + cats.length * 7919);
+    draftTraits = generateCatTraits(Date.now() + cats.length * 7919, getRecentBreedIds());
   }
   renderDraftCatPreview();
   dialogBook.showModal();
@@ -1028,14 +1075,15 @@ bookForm.addEventListener("submit", async (e) => {
     target: new THREE.Vector3(position.x, 0.7, position.z),
     timer: 3.4,
   };
+  const newCatAppearance = resolveCatAppearance(newCat.traits, newCat.id);
   const unlockedNewSpecialFish = cats.length > 0 && cats.length % 10 === 0;
   if (unlockedNewSpecialFish) {
     showToast(
-      `🌟 ${cats.length} Books!! Momma Aurelia plays "${songTitle}" & you unlocked a Special Fish for the Pond! 🐟`
+      `🌟 ${cats.length} Books!! Welcome ${catName} the ${newCatAppearance.breed.emoji} ${newCatAppearance.breed.label} & a new Special Pond Fish! 🐟`
     );
   } else {
     showToast(
-      `🎵 Momma Aurelia plays "${songTitle}" for ${catName}! (+${POINTS_PER_BOOK} Paw Points ⭐)`
+      `🎵 Welcome ${catName} (${newCatAppearance.breed.emoji} ${newCatAppearance.breed.label})! Momma plays "${songTitle}" (+${POINTS_PER_BOOK} ⭐)`
     );
   }
 
@@ -1158,13 +1206,13 @@ function openCatDetailDialog(catId) {
   detailView.classList.remove("hidden");
   editForm.classList.add("hidden");
 
-  const coat = COAT_STYLES.find((c) => c.id === cat.traits?.coatId) || COAT_STYLES[0];
+  const { breed, pattern, coat } = resolveCatAppearance(cat.traits, cat.id || cat.name);
   const acc = ACCESSORIES.find((a) => a.id === cat.traits?.accessoryId) || ACCESSORIES[0];
 
   const orb = document.getElementById("detail-coat-orb");
   orb.style.background = `linear-gradient(135deg, ${coat.primary} 52%, ${coat.secondary} 100%)`;
 
-  document.getElementById("detail-coat-label").textContent = `${coat.label} • ${acc.label}`;
+  document.getElementById("detail-coat-label").textContent = `${breed.emoji} ${breed.label} • ${pattern.label} (${coat.label}) • ${acc.label}`;
   document.getElementById("detail-cat-name").textContent = cat.name;
   document.getElementById("detail-personality").textContent =
     `${cat.name} ${cat.traits?.personality || "loves listening to stories in the clearing"}.`;
@@ -1312,7 +1360,7 @@ function openJournalDialog() {
     grid.appendChild(empty);
   } else {
     for (const cat of [...cats].reverse()) {
-      const coat = COAT_STYLES.find((c) => c.id === cat.traits?.coatId) || COAT_STYLES[0];
+      const { breed, pattern, coat } = resolveCatAppearance(cat.traits, cat.id || cat.name);
       const card = document.createElement("button");
       card.type = "button";
       card.className = "journal-cat-card";
@@ -1323,7 +1371,7 @@ function openJournalDialog() {
       dot.className = "journal-dot";
       dot.style.background = `linear-gradient(135deg, ${coat.primary} 55%, ${coat.secondary} 100%)`;
       const nameEl = document.createElement("strong");
-      nameEl.textContent = cat.name;
+      nameEl.textContent = `${cat.name} (${breed.label})`;
       head.append(dot, nameEl);
 
       const bookEl = document.createElement("div");
@@ -1332,7 +1380,7 @@ function openJournalDialog() {
 
       const metaEl = document.createElement("div");
       metaEl.className = "journal-card-meta";
-      metaEl.textContent = cat.bookAuthor ? `by ${cat.bookAuthor}` : coat.label;
+      metaEl.textContent = cat.bookAuthor ? `${pattern.label} • by ${cat.bookAuthor}` : `${pattern.label} • ${coat.label}`;
 
       card.append(head, bookEl, metaEl);
       card.addEventListener("click", () => {
@@ -2357,6 +2405,140 @@ function triggerThrowTennisBall() {
 
 document.getElementById("btn-throw-ball").addEventListener("click", triggerThrowTennisBall);
 
+// =========================================================================
+// MOBILE VIRTUAL JOYSTICK & TOUCH ACTION BUTTONS
+// =========================================================================
+const joystickZone = document.getElementById("mobile-joystick");
+const joystickBase = joystickZone?.querySelector(".joystick-base");
+const joystickKnob = document.getElementById("mobile-joystick-knob");
+const btnMobileJump = document.getElementById("btn-mobile-jump");
+const btnMobileBall = document.getElementById("btn-mobile-ball");
+
+const joystickState = {
+  active: false,
+  pointerId: null,
+  x: 0, // -1 (left) .. +1 (right)
+  y: 0, // -1 (back) .. +1 (forward)
+  centerX: 0,
+  centerY: 0,
+  maxRadius: 38,
+};
+
+function resetVirtualJoystick() {
+  joystickState.active = false;
+  joystickState.pointerId = null;
+  joystickState.x = 0;
+  joystickState.y = 0;
+  if (joystickZone) joystickZone.classList.remove("is-active");
+  if (joystickKnob) joystickKnob.style.transform = "translate3d(0px, 0px, 0px)";
+}
+
+function updateVirtualJoystick(clientX, clientY) {
+  const dx = clientX - joystickState.centerX;
+  const dy = clientY - joystickState.centerY;
+  const dist = Math.hypot(dx, dy);
+  const maxR = joystickState.maxRadius;
+  const clampedDist = Math.min(dist, maxR);
+  const angle = Math.atan2(dy, dx);
+  const clampedX = dist > 0.001 ? Math.cos(angle) * clampedDist : 0;
+  const clampedY = dist > 0.001 ? Math.sin(angle) * clampedDist : 0;
+
+  if (joystickKnob) {
+    joystickKnob.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0px)`;
+  }
+
+  const normMag = clampedDist / maxR;
+  if (normMag < 0.12) {
+    joystickState.x = 0;
+    joystickState.y = 0;
+    return;
+  }
+  const scaledMag = (normMag - 0.12) / (1 - 0.12);
+  joystickState.x = Math.cos(angle) * scaledMag;
+  joystickState.y = -Math.sin(angle) * scaledMag; // screen up = forward (+1)
+}
+
+if (joystickZone && joystickBase) {
+  joystickZone.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    unlockAudioOnce();
+    if (anyDialogOpen()) return;
+    if (joystickState.active) return;
+
+    const rect = joystickBase.getBoundingClientRect();
+    joystickState.active = true;
+    joystickState.pointerId = e.pointerId;
+    joystickState.centerX = rect.left + rect.width / 2;
+    joystickState.centerY = rect.top + rect.height / 2;
+    joystickState.maxRadius = Math.max(30, rect.width * 0.34);
+
+    joystickZone.classList.add("is-active");
+    try {
+      joystickZone.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+
+    walkTarget = null;
+    queuedWalkTarget = null;
+    focusOverride = null;
+    updateVirtualJoystick(e.clientX, e.clientY);
+  });
+
+  joystickZone.addEventListener("pointermove", (e) => {
+    if (!joystickState.active || e.pointerId !== joystickState.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (anyDialogOpen()) {
+      resetVirtualJoystick();
+      return;
+    }
+    updateVirtualJoystick(e.clientX, e.clientY);
+  });
+
+  const endJoystick = (e) => {
+    if (!joystickState.active || e.pointerId !== joystickState.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    resetVirtualJoystick();
+  };
+  joystickZone.addEventListener("pointerup", endJoystick);
+  joystickZone.addEventListener("pointercancel", endJoystick);
+  joystickZone.addEventListener("lostpointercapture", endJoystick);
+}
+
+function bindInstantMobileAction(btn, actionFn) {
+  if (!btn) return;
+  let lastPointerTrigger = 0;
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    lastPointerTrigger = performance.now();
+    btn.classList.add("is-pressed");
+    actionFn();
+  });
+  const clearPress = () => btn.classList.remove("is-pressed");
+  btn.addEventListener("pointerup", clearPress);
+  btn.addEventListener("pointercancel", clearPress);
+  btn.addEventListener("pointerleave", clearPress);
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    // Avoid double firing right after pointerdown, while still supporting keyboard/assistive click
+    if (performance.now() - lastPointerTrigger < 450) return;
+    actionFn();
+  });
+}
+
+bindInstantMobileAction(btnMobileJump, triggerIslaJump);
+bindInstantMobileAction(btnMobileBall, triggerThrowTennisBall);
+
+// Enable touch controls automatically on touch devices or via ?touch=1 preview flag
+const forceTouchParam = new URLSearchParams(window.location.search).get("touch") === "1";
+if (forceTouchParam || (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024)) {
+  document.body.classList.add("touch-controls-on");
+}
+
 // Music mute toggle
 btnToggleMusic.addEventListener("click", () => {
   if (!audioInitialized) {
@@ -2370,17 +2552,27 @@ btnToggleMusic.addEventListener("click", () => {
 });
 
 // =========================================================================
-// POINTER, RAYCASTING & KEYBOARD CONTROLS
+// POINTER, MULTI-TOUCH CAMERA, PINCH-ZOOM, RAYCASTING & KEYBOARD CONTROLS
 // =========================================================================
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-let isDragging = false;
+const activeCanvasPointers = new Map(); // pointerId -> { x, y }
+let cameraDragPointerId = null;
 let pointerDownPos = { x: 0, y: 0 };
 let lastPointerPos = { x: 0, y: 0 };
+let pinchStartDist = null;
+let pinchStartCameraDist = cameraDistance;
+let gestureUsedPinch = false;
 
 function updatePointerNDC(e) {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+}
+
+function getTwoPointerDistance() {
+  const pts = Array.from(activeCanvasPointers.values());
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
 }
 
 function getInteractiveTargets() {
@@ -2410,22 +2602,55 @@ function getInteractiveTargets() {
 renderer.domElement.addEventListener("pointerdown", (e) => {
   unlockAudioOnce();
   if (anyDialogOpen()) return;
-  isDragging = true;
-  pointerDownPos = { x: e.clientX, y: e.clientY };
-  lastPointerPos = { x: e.clientX, y: e.clientY };
+  if (e.pointerId === joystickState.pointerId) return;
+
+  activeCanvasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activeCanvasPointers.size === 1) {
+    cameraDragPointerId = e.pointerId;
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+    lastPointerPos = { x: e.clientX, y: e.clientY };
+    gestureUsedPinch = false;
+    pinchStartDist = null;
+  } else if (activeCanvasPointers.size === 2) {
+    // Enter smooth 2-finger pinch-to-zoom mode
+    cameraDragPointerId = null;
+    gestureUsedPinch = true;
+    pinchStartDist = Math.max(20, getTwoPointerDistance());
+    pinchStartCameraDist = cameraDistance;
+  }
 });
 
 window.addEventListener("pointermove", (e) => {
   if (anyDialogOpen()) return;
-  if (isDragging) {
-    const dx = e.clientX - lastPointerPos.x;
-    const dy = e.clientY - lastPointerPos.y;
-    lastPointerPos = { x: e.clientX, y: e.clientY };
-    targetCameraPitch = null;
-    cameraYaw -= dx * 0.0065;
-    cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.0055, -0.48, 0.88);
+  if (e.pointerId === joystickState.pointerId) return;
+
+  if (activeCanvasPointers.has(e.pointerId)) {
+    activeCanvasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activeCanvasPointers.size === 2 && pinchStartDist) {
+      const currDist = Math.max(20, getTwoPointerDistance());
+      const scale = pinchStartDist / currDist;
+      cameraDistance = THREE.MathUtils.clamp(pinchStartCameraDist * scale, 5.2, 18.5);
+      return;
+    }
+
+    if (e.pointerId === cameraDragPointerId) {
+      const dx = e.clientX - lastPointerPos.x;
+      const dy = e.clientY - lastPointerPos.y;
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+      targetCameraPitch = null;
+      const yawSens = e.pointerType === "touch" ? 0.0085 : 0.0065;
+      const pitchSens = e.pointerType === "touch" ? 0.0068 : 0.0055;
+      cameraYaw -= dx * yawSens;
+      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * pitchSens, -0.48, 0.88);
+      return;
+    }
     return;
   }
+
+  // Skip hover raycast on touch devices for smooth mobile FPS
+  if (e.pointerType === "touch") return;
 
   // Hover cursor feedback over Momma Cat, Cat Store, Meadow Cats, and Sky Constellations
   updatePointerNDC(e);
@@ -2439,13 +2664,24 @@ window.addEventListener("pointermove", (e) => {
   }
 });
 
-window.addEventListener("pointerup", (e) => {
-  if (!isDragging) return;
-  isDragging = false;
-  if (anyDialogOpen()) return;
+function handleCanvasPointerEnd(e, isCancelled = false) {
+  if (!activeCanvasPointers.has(e.pointerId)) return;
+  activeCanvasPointers.delete(e.pointerId);
+
+  if (activeCanvasPointers.size < 2) {
+    pinchStartDist = null;
+  }
+
+  const wasCameraDrag = e.pointerId === cameraDragPointerId;
+  if (wasCameraDrag) {
+    cameraDragPointerId = null;
+  }
+
+  if (isCancelled || gestureUsedPinch || !wasCameraDrag || anyDialogOpen()) return;
 
   const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-  if (moveDist > 7) return;
+  const tapThreshold = e.pointerType === "touch" ? 14 : 7;
+  if (moveDist > tapThreshold) return;
 
   updatePointerNDC(e);
   raycaster.setFromCamera(pointer, camera);
@@ -2544,7 +2780,10 @@ window.addEventListener("pointerup", (e) => {
     meadow.walkMarker.scale.setScalar(1);
     focusOverride = null;
   }
-});
+}
+
+window.addEventListener("pointerup", (e) => handleCanvasPointerEnd(e, false));
+window.addEventListener("pointercancel", (e) => handleCanvasPointerEnd(e, true));
 
 renderer.domElement.addEventListener(
   "wheel",
@@ -2582,7 +2821,13 @@ window.addEventListener("keyup", (e) => {
   keysPressed.delete(e.key.toLowerCase());
 });
 
-window.addEventListener("blur", () => keysPressed.clear());
+window.addEventListener("blur", () => {
+  keysPressed.clear();
+  resetVirtualJoystick();
+  activeCanvasPointers.clear();
+  cameraDragPointerId = null;
+  pinchStartDist = null;
+});
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -2597,7 +2842,10 @@ const clock = new THREE.Clock();
 const smoothCameraLook = new THREE.Vector3(0, 1.1, 6.5);
 
 function updateIslaMovement(delta) {
-  if (anyDialogOpen()) return false;
+  if (anyDialogOpen()) {
+    if (joystickState.active) resetVirtualJoystick();
+    return false;
+  }
 
   let moveX = 0;
   let moveZ = 0;
@@ -2623,15 +2871,22 @@ function updateIslaMovement(delta) {
     moveZ -= rightZ;
   }
 
+  // Virtual joystick analog movement (smooth partial walk -> full run!)
+  if (joystickState.active && (Math.abs(joystickState.x) > 0.001 || Math.abs(joystickState.y) > 0.001)) {
+    moveX += forwardX * joystickState.y + rightX * joystickState.x;
+    moveZ += forwardZ * joystickState.y + rightZ * joystickState.x;
+  }
+
   let moving = false;
   const walkSpeed = 6.8;
 
   if (Math.hypot(moveX, moveZ) > 0.01) {
     const len = Math.hypot(moveX, moveZ);
+    const speedFactor = Math.min(1, len);
     moveX /= len;
     moveZ /= len;
-    isla.position.x += moveX * walkSpeed * delta;
-    isla.position.z += moveZ * walkSpeed * delta;
+    isla.position.x += moveX * walkSpeed * speedFactor * delta;
+    isla.position.z += moveZ * walkSpeed * speedFactor * delta;
     const targetRot = Math.atan2(moveX, moveZ);
     let diff = targetRot - isla.rotation.y;
     while (diff > Math.PI) diff -= Math.PI * 2;
